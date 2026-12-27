@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaos Marines Battle Slate</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: a field slate. One column, four views switched by a tab bar that sits at the thumb on phones and under the title on wide screens. */
+:root{
+  --bg:#e3e6e0; --surface:#f3f5f0; --surface2:#d6dbd3; --ink:#18211d; --muted:#55625a; --line:#bcc4ba;
+  --accent:#7d5e14; --accent-ink:#ffffff; --accent-soft:#e9dfc2; --danger:#9a2d28; --ok:#2c6a48;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --nav-h:58px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#121816; --surface:#1b2320; --surface2:#27322d; --ink:#e5e8df; --muted:#96a299; --line:#35423b;
+  --accent:#d4ab4c; --accent-ink:#1b1505; --accent-soft:#3a3320; --danger:#e07a70; --ok:#6fc095; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#121816; --surface:#1b2320; --surface2:#27322d; --ink:#e5e8df; --muted:#96a299; --line:#35423b;
+  --accent:#d4ab4c; --accent-ink:#1b1505; --accent-soft:#3a3320; --danger:#e07a70; --ok:#6fc095; color-scheme:dark }
+
+*{box-sizing:border-box}
+/* Base resets the Claude artifact host otherwise supplies, so the page also stands alone. */
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
+body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px calc(var(--nav-h) + 28px)}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:1.75rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+h2{font-size:1.4rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+h3{font-size:1.15rem;font-weight:600}
+h4{font-size:1.05rem;font-weight:600;margin-top:.6em}
+p{margin:.35em 0}
+ul{margin:.3em 0;padding-left:1.15em}
+li{margin:.15em 0}
+code{font-family:inherit;background:var(--surface2);padding:0 .25em;border-radius:3px}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.label{font-family:var(--display);font-size:.8rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.ref{font-family:var(--display);font-size:.8rem;font-weight:600;color:var(--accent);letter-spacing:.04em;white-space:nowrap}
+
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+header.top .sub{color:var(--muted);font-size:.9rem}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(5,1fr);
+  padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px))}
+nav.tabs button{height:var(--nav-h);border:0;background:none;color:var(--muted);font-family:var(--display);font-size:1.02rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-top:3px solid transparent}
+nav.tabs button[aria-current="page"]{color:var(--ink);border-top-color:var(--accent)}
+@media (min-width:760px){
+  .wrap{padding-block:22px 40px}
+  nav.tabs{position:static;border:0;border-bottom:1px solid var(--line);background:none;padding:0;margin-bottom:18px;grid-template-columns:repeat(5,max-content);gap:6px}
+  nav.tabs button{height:44px;padding:0 16px;border-top:0;border-bottom:3px solid transparent}
+  nav.tabs button[aria-current="page"]{border-bottom-color:var(--accent)}
+}
+
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{min-height:42px;padding:0 14px;border:1px solid var(--line);background:var(--surface);border-radius:6px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.quiet{background:none}
+.btn.danger{color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{min-height:34px;padding:0 10px;font-size:.9rem}
+input[type=text],input[type=search],input[type=number],select,textarea{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);width:100%}
+textarea{resize:vertical;min-height:76px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row > .grow{flex:1 1 180px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:17px;background:none;cursor:pointer;font-size:.9rem;white-space:nowrap}
+.chip:hover{border-color:var(--accent)}
+.chips.wrapc{flex-wrap:wrap;overflow:visible}
+.chips.wrapc .chip{white-space:normal;text-align:left;border-radius:8px;padding:6px 12px;height:auto}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 12px;border-radius:0 6px 6px 0;font-size:.92rem}
+.note.err{border-left-color:var(--danger)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px}
+
+/* Rules */
+.rsec{margin-top:22px;scroll-margin-top:12px}
+.rsec > h2{padding-bottom:6px;border-bottom:2px solid var(--ink);margin-bottom:4px}
+.ritem{padding:9px 0;border-bottom:1px solid var(--line)}
+.ritem .hd{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.ritem .body{font-size:.95rem;max-width:68ch}
+.ritem .body p:first-child{margin-top:.2em}
+table.mini{border-collapse:collapse;margin:.4em 0;font-variant-numeric:tabular-nums;font-size:.95rem}
+table.mini td,table.mini th{padding:4px 12px 4px 0;text-align:left;border-bottom:1px solid var(--line)}
+table.mini td:last-child{font-family:var(--display);font-weight:700;font-size:1.1rem}
+
+/* Datasheets */
+details.unit{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+details.unit > summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+details.unit > summary::-webkit-details-marker{display:none}
+details.unit[open] > summary{border-bottom:1px solid var(--line);background:var(--surface2)}
+.uhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.uhead h3{font-size:1.3rem;font-weight:700;text-transform:uppercase;letter-spacing:.02em;min-width:0;overflow-wrap:anywhere}
+.pts{font-family:var(--display);font-weight:600;color:var(--muted);white-space:nowrap}
+.stats{display:flex;flex-wrap:wrap;gap:4px}
+.stat{min-width:44px;text-align:center;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:2px 6px 3px}
+.stat b{display:block;font-family:var(--display);font-size:1.2rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-family:var(--display);font-size:.7rem;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.stat.inv b{color:var(--accent)}
+.ubody{padding:12px;display:flex;flex-direction:column;gap:14px}
+.scroll-x{overflow-x:auto}
+table.wpn{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.93rem}
+table.wpn th{font-family:var(--display);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;padding:4px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+table.wpn th:first-child,table.wpn td:first-child{text-align:left;padding-left:0;min-width:150px}
+table.wpn td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line);vertical-align:top}
+table.wpn td .wa{display:block;color:var(--accent);font-size:.82rem;font-weight:600}
+.kw{display:flex;flex-wrap:wrap;gap:4px}
+.kw span{font-family:var(--display);font-size:.82rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);border-radius:3px;padding:1px 6px}
+.kw span.f{border-color:var(--accent);color:var(--accent)}
+.abil{padding:7px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.abil:last-child{border-bottom:0}
+.abil .an{font-family:var(--display);font-size:1.05rem;font-weight:700;letter-spacing:.02em}
+.abil ul{margin:.15em 0}
+.empty{border:1px dashed var(--muted);border-radius:8px;padding:22px 16px;text-align:center}
+
+/* Stratagems */
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.strat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.95rem}
+.strat.fac{border-left:4px solid var(--accent)}
+.strat .hd{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.strat h3{font-size:1.25rem;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.strat .cp{font-family:var(--display);font-weight:700;font-size:1.15rem;color:var(--accent);white-space:nowrap}
+.strat .meta{font-family:var(--display);font-size:.8rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.strat p{margin:.25em 0;max-width:68ch}
+details.panel > summary{cursor:pointer;font-weight:600}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.form .wide{grid-column:1/-1}
+
+/* Ask */
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 12px;border-radius:8px;max-width:72ch;overflow-wrap:anywhere}
+.msg.u{background:var(--surface2);align-self:flex-end}
+.msg.a{background:var(--surface);border:1px solid var(--line)}
+.msg.a p:first-child{margin-top:0}
+.msg.a p:last-child{margin-bottom:0}
+
+/* Game */
+.phases{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.phases button{min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:5px;font-family:var(--display);font-weight:600;font-size:.92rem;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;padding:0 2px;overflow:hidden;text-overflow:ellipsis}
+.phases button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.big{font-family:var(--display);font-weight:700;font-size:2.2rem;line-height:1;font-variant-numeric:tabular-nums}
+.counter{display:flex;align-items:center;gap:8px}
+.counter button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.3rem;cursor:pointer;line-height:1}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table.vp{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+table.vp th{font-family:var(--display);font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:4px 3px;font-weight:600}
+table.vp td{padding:3px;text-align:center}
+table.vp input{min-height:38px;padding:4px;text-align:center;min-width:0}
+table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;border-top:2px solid var(--ink);padding-top:6px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.calc label,.fld{display:flex;flex-direction:column;gap:2px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px}
+.checks label{display:flex;gap:6px;align-items:center;min-height:32px}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.result div{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg)}
+.result b{display:block;font-family:var(--display);font-size:1.6rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 14px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;z-index:30;font-size:.92rem;max-width:90vw}
+@media (min-width:760px){#toast{bottom:24px}}
+@media (prefers-reduced-motion:no-preference){ details.unit > summary, .btn, .chip{transition:border-color .12s, background-color .12s} }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>40k Battle Slate</h1>
+    <span class="sub" id="subline">11th edition quick reference</span>
+  </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <button data-tab="strats">Strats</button>
+    <button data-tab="rules">Rules</button>
+    <button data-tab="sheets">Sheets</button>
+    <button data-tab="ask">Ask</button>
+    <button data-tab="game">Game</button>
+  </nav>
+
+  <!-- STRATAGEMS -->
+  <section id="v-strats" class="stack" hidden>
+    <div class="chips" id="st-turn">
+      <button class="chip" data-turn="any" aria-pressed="true">Either turn</button>
+      <button class="chip" data-turn="you" aria-pressed="false">My turn</button>
+      <button class="chip" data-turn="opp" aria-pressed="false">Opponent's turn</button>
+    </div>
+    <div class="chips" id="st-phase"></div>
+    <div id="strats-out" class="stack"></div>
+    <details class="panel" id="st-add">
+      <summary>Add a stratagem</summary>
+      <div class="form">
+        <label class="fld"><span class="label">Name</span><input type="text" id="sa-name"></label>
+        <label class="fld"><span class="label">CP</span><input type="number" id="sa-cp" value="1" min="0" max="3"></label>
+        <label class="fld"><span class="label">Detachment</span><input type="text" id="sa-src" placeholder="Custom"></label>
+        <label class="fld"><span class="label">Whose turn</span><select id="sa-turn"><option value="you">My turn</option><option value="opp">Opponent's turn</option><option value="any">Either</option></select></label>
+        <label class="fld"><span class="label">Phase</span><select id="sa-phase"><option value="-1">Any phase</option><option value="0">Command</option><option value="1">Movement</option><option value="2">Shooting</option><option value="3">Charge</option><option value="4">Fight</option></select></label>
+        <label class="fld wide"><span class="label">When, target and effect</span><textarea id="sa-effect"></textarea></label>
+        <div class="wide row"><button class="btn primary" id="sa-save">Save stratagem</button><span class="small muted" id="sa-msg"></span></div>
+      </div>
+    </details>
+    <p class="small muted">A unit can be the target of only one stratagem per phase, each stratagem can be used once per phase, and battle-shocked units cannot be targeted by your own stratagems [15.01]. Detachment stratagems here are summaries, so check your codex for exact wording.</p>
+  </section>
+
+  <!-- RULES -->
+  <section id="v-rules" class="stack">
+    <input type="search" id="rules-q" placeholder="Search rules: cover, overwatch, lethal hits…" aria-label="Search rules">
+    <div class="chips" id="rules-chips"></div>
+    <div id="rules-out"></div>
+    <p class="small muted">A condensed summary of the 11th edition core rules, written for speed at the table. Numbers in brass are the core rules section to check when wording matters. Faction rules, mission cards and later errata are not included.</p>
+  </section>
+
+  <!-- DATASHEETS -->
+  <section id="v-sheets" class="stack" hidden>
+    <div class="row">
+      <select id="list-pick" class="grow" aria-label="Army list" hidden></select>
+      <label class="btn primary" style="display:inline-flex;align-items:center" for="file-in">Import roster</label>
+      <input type="file" id="file-in" accept=".html,.htm,text/html" hidden>
+      <button class="btn danger" id="list-del" hidden>Delete list</button>
+    </div>
+    <div id="sheet-msg"></div>
+    <input type="search" id="unit-q" placeholder="Filter units, weapons, keywords…" aria-label="Filter units" hidden>
+    <div id="sheets-out" class="stack"></div>
+  </section>
+
+  <!-- ASK -->
+  <section id="v-ask" class="stack" hidden>
+    <div id="ask-unavailable" class="note" hidden>Ask Claude isn't available in this view. Open the page on claude.ai while signed in to use it.</div>
+    <div id="ask-ui" class="stack">
+      <div class="chat" id="chat"></div>
+      <div class="chips wrapc" id="ask-chips"></div>
+      <textarea id="ask-box" placeholder="Describe the interaction. Example: my Defiler made a Dark Pact and invoked its contract within 3 inches of the Warpsmith. What do I roll, and what does it get?"></textarea>
+      <div class="row">
+        <button class="btn primary" id="ask-send">Ask</button>
+        <button class="btn" id="ask-stop" hidden>Stop</button>
+        <button class="btn quiet" id="ask-new">New chat</button>
+        <label class="row small" style="gap:6px"><input type="checkbox" id="ask-ctx" checked> <span id="ask-ctx-label">Include my datasheets</span></label>
+      </div>
+      <div id="ask-note" class="small muted">Claude answers from the rules summary on this page plus your imported datasheets. It can be wrong on edge cases, so check the cited section before a game-deciding ruling.</div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="v-game" class="stack" hidden>
+    <div class="panel stack">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="label">Battle round</div><div class="big" id="g-round">1</div></div>
+        <div style="text-align:right"><div class="label">Turn</div><div class="big" id="g-turn" style="font-size:1.6rem">You</div></div>
+      </div>
+      <div class="phases" id="g-phases"></div>
+      <div class="row">
+        <button class="btn" id="g-back">Back</button>
+        <button class="btn primary grow" id="g-next">Next phase</button>
+      </div>
+      <div id="g-steps"></div>
+      <div id="g-abils"></div>
+    </div>
+
+    <div class="duo">
+      <div class="panel"><div class="label">Your CP</div><div class="counter"><button data-cp="you" data-d="-1" aria-label="Spend your CP">−</button><span class="big" id="cp-you">0</span><button data-cp="you" data-d="1" aria-label="Add your CP">+</button></div></div>
+      <div class="panel"><div class="label">Opponent CP</div><div class="counter"><button data-cp="opp" data-d="-1" aria-label="Spend opponent CP">−</button><span class="big" id="cp-opp">0</span><button data-cp="opp" data-d="1" aria-label="Add opponent CP">+</button></div></div>
+    </div>
+
+    <div class="panel">
+      <h3>Victory points</h3>
+      <table class="vp" id="vp">
+        <thead><tr><th>Rnd</th><th>You pri</th><th>You sec</th><th>Opp pri</th><th>Opp sec</th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td></td><td colspan="2" id="vp-you">0</td><td colspan="2" id="vp-opp">0</td></tr></tfoot>
+      </table>
+    </div>
+
+    <div class="panel stack">
+      <h3>Attack calculator</h3>
+      <div class="fld" id="c-pick-wrap" hidden><span class="label">Fill from my datasheets</span><select id="c-pick"></select></div>
+      <div class="calc">
+        <label><span class="label">Attacks</span><input type="text" id="c-a" value="6" inputmode="text"></label>
+        <label><span class="label">BS / WS</span><input type="number" id="c-sk" value="2" min="2" max="6"></label>
+        <label><span class="label">Strength</span><input type="number" id="c-s" value="8" min="1"></label>
+        <label><span class="label">AP</span><input type="number" id="c-ap" value="-2" max="0"></label>
+        <label><span class="label">Damage</span><input type="text" id="c-d" value="2"></label>
+        <label><span class="label">Target T</span><input type="number" id="c-t" value="5" min="1"></label>
+        <label><span class="label">Target Sv</span><input type="number" id="c-sv" value="3" min="2" max="7"></label>
+        <label><span class="label">Invuln</span><input type="number" id="c-inv" placeholder="none" min="2" max="6"></label>
+        <label><span class="label">FNP</span><input type="number" id="c-fnp" placeholder="none" min="2" max="6"></label>
+        <label><span class="label">Target W</span><input type="number" id="c-w" placeholder="any" min="1"></label>
+        <label><span class="label">Sustained</span><input type="number" id="c-sus" value="0" min="0"></label>
+        <label><span class="label">Anti X+</span><input type="number" id="c-anti" placeholder="none" min="2" max="6"></label>
+      </div>
+      <div class="row">
+        <label class="fld grow"><span class="label">Hit re-roll</span><select id="c-rh"><option value="">None</option><option value="ones">1s</option><option value="all">All fails</option></select></label>
+        <label class="fld grow"><span class="label">Wound re-roll</span><select id="c-rw"><option value="">None</option><option value="ones">1s</option><option value="all">All fails (Twin-linked)</option></select></label>
+        <label class="fld grow"><span class="label">Hit modifier</span><select id="c-hm"><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option></select></label>
+        <label class="fld grow"><span class="label">Wound modifier</span><select id="c-wm"><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1 (Lance)</option></select></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="c-cover"> Target has cover (BS worse by 1)</label>
+        <label><input type="checkbox" id="c-lethal"> Lethal Hits</label>
+        <label><input type="checkbox" id="c-dev"> Devastating Wounds</label>
+        <label><input type="checkbox" id="c-torrent"> Torrent</label>
+      </div>
+      <div class="result" id="c-out"></div>
+      <p class="small muted">Averages only. Random Attacks and Damage use their mean, and damage beyond a model's remaining wounds is treated as lost.</p>
+    </div>
+
+    <div class="row"><button class="btn danger" id="g-reset">New game</button><span class="small muted" id="g-save"></span></div>
+  </section>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+"use strict";
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+function md(src){
+  let out='', inl=false;
+  for(const ln of String(src).split('\n')){
+    const t=ln.trim(); let m;
+    if((m=t.match(/^[-*•]\s+(.*)/))){ if(!inl){out+='<ul>';inl=true;} out+='<li>'+inline(m[1])+'</li>'; continue; }
+    if(inl){out+='</ul>';inl=false;}
+    if(!t) continue;
+    if((m=t.match(/^#{1,4}\s+(.*)/))) out+='<h4>'+inline(m[1])+'</h4>'; else out+='<p>'+inline(t)+'</p>';
+  }
+  if(inl) out+='</ul>';
+  return out;
+}
+let toastT; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2600); }
+const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+
+/* ───────────── Rules data (11th edition core rules, condensed) ───────────── */
+const RULES = [
+{id:'turn', title:'Turn sequence', items:[
+ {t:'Battle round', r:'07', b:'Start of battle round, then each player takes a turn, then end of battle round. Most missions run five rounds; the mission says who goes first.'},
+ {t:'Player turn', r:'07.02', b:'- Start of Turn step\n- **Command** phase\n- **Movement** phase\n- **Shooting** phase\n- **Charge** phase\n- **Fight** phase\n- End of Turn step: non-mission rules first, then mission scoring. Units out of coherency lose models until back in coherency.'},
+ {t:'Who resolves first', r:'01.03.02', b:'When several rules share a timing: active player\'s mandatory rules, active player\'s optional rules, then the opponent\'s mandatory, then the opponent\'s optional.'},
+ {t:'Re-rolls and modifiers', r:'01.05', b:'- Never re-roll a die more than once. Re-roll before applying modifiers.\n- A combined roll (2D6 charge) is re-rolled in full.\n- An automatic success skips the roll, so it cannot be a critical.'},
+]},
+{id:'command', title:'Command phase', phase:0, items:[
+ {t:'Steps', r:'08', b:'- Start-of-phase rules\n- **Both** players gain 1 CP\n- Battle-shock step\n- Command phase abilities\n- End of phase: non-mission rules, then mission scoring'},
+ {t:'Battle-shock step', r:'08.03', b:'Roll for every unit of yours that is **already battle-shocked** or **at or below half-strength**. A shocked unit that passes recovers; one that fails stays shocked. Battle-shock no longer wears off by itself.'},
+ {t:'Battle-shock roll', r:'01.07', b:'2D6, pass on equal to or above the unit\'s Ld. While battle-shocked:\n- OC is "-" (controls nothing)\n- You cannot target the unit with stratagems\n- It cannot start actions, and an action in progress fails\n- Falling back must be a Desperate Escape'},
+ {t:'Half-strength', r:'01.02.01', b:'Multi-model unit: half or fewer of its starting models remain. Single model: wounds remaining are half or less of W. A number that cannot be halved evenly can only be "below half".'},
+]},
+{id:'move', title:'Movement phase', phase:1, items:[
+ {t:'Steps', r:'09', b:'Select every unit once (including reserves) and choose a move type: Remain Stationary, Normal, Advance, Fall Back, Disembark or Ingress.'},
+ {t:'Normal move', r:'09.05', b:'Up to M. Must start and end unengaged.'},
+ {t:'Advance', r:'09.06', b:'M + D6. Must start and end unengaged. Cannot charge or start an action this turn, and can shoot only with [ASSAULT] weapons.'},
+ {t:'Fall back', r:'09.07', b:'Up to M, must end unengaged. Cannot shoot, charge or start an action this turn.\n- **Ordered Retreat**: if not battle-shocked.\n- **Desperate Escape**: forced if battle-shocked. One hazard roll per model, models may move through enemy models, then take a battle-shock roll if not already shocked.'},
+ {t:'Moving models', r:'03.01', b:'- Rotating on the spot is free.\n- You can move through friendly models, never through enemy bases.\n- You may pass through enemy engagement range but not end in it.\n- If the unit cannot end legally (coherency, placement), the whole move is undone.'},
+ {t:'Coherency', r:'03.03', b:'Every model within 2" horizontally (5" vertically) of at least one other model in the unit **and** within 9" of every other model in the unit.'},
+ {t:'Engagement range', r:'03.04', b:'2" horizontally, 5" vertically. Units with models in each other\'s range are engaged.'},
+ {t:'Flying', r:'21.03', b:'Declare "take to the skies" before a normal, advance, fall-back or charge move: maximum distance −2" (not with Hover), ignore vertical distance, move through all models and terrain.'},
+ {t:'Monsters and Vehicles', r:'17.01', b:'May move through friendly and enemy models, but not other Monsters or Vehicles.'},
+ {t:'Surge move', r:'21.02', b:'Granted by a rule. Unit must be unengaged, not battle-shocked and not have moved this phase. The closest enemy unit is the target: end engaged with it if possible, otherwise as close as possible. Cannot end engaged with anything else.'},
+]},
+{id:'reserves', title:'Reserves and transports', items:[
+ {t:'Strategic reserves', r:'20', b:'Up to 50% of the points limit. Units arrive from battle round 2. Anything that has not arrived by the end of round 3 is destroyed.'},
+ {t:'Ingress move', r:'20.04', b:'Set up wholly within 6" of a battlefield edge and more than 8" horizontally from all enemy units. Not in the enemy deployment zone before round 3. No other move until the next Charge phase.'},
+ {t:'Deep Strike', r:'24.09', b:'On an ingress move, set up anywhere more than 8" horizontally from all enemy units, including the enemy deployment zone. Every model in the unit needs it.'},
+ {t:'Embark', r:'18.02', b:'After a normal, advance or fall-back move, if every model is within 3" of the transport, the unit was not set up this turn and there is capacity. Not in battle round 1 before it begins.'},
+ {t:'Disembark', r:'18.04', b:'In your Movement phase, if the transport has not advanced or fallen back.\n- **Tactical** (transport has not moved): set up within 3", then make a normal or advance move.\n- **Rapid** (transport made a normal or ingress move): set up within 3", cannot charge.\n- **Combat** (otherwise, e.g. transport engaged): within 6", hazard roll per model, may set up engaged, unit is battle-shocked and cannot charge.'},
+ {t:'Emergency disembark', r:'18.05', b:'Transport destroyed: hazard roll per model, set up within 6" as close as possible, unit is battle-shocked and cannot charge. Models that cannot be placed are destroyed.'},
+ {t:'Aircraft', r:'23', b:'Always start in reserves, only make ingress moves, and return to reserves at the end of the opponent\'s turn. Only FLY units can charge or fight them.'},
+]},
+{id:'shoot', title:'Shooting phase', phase:2, items:[
+ {t:'Shooting types', r:'10', b:'- **Normal**: unengaged, did not advance.\n- **Assault**: advanced this turn, [ASSAULT] weapons only.\n- **Close-quarters**: engaged. Non-Monster/Vehicle models use only [CLOSE-QUARTERS] / [PISTOL] weapons at units they are engaged with. Monsters and Vehicles shoot anything but take −1 to hit unless using a close-quarters weapon on an engaged unit.\n- **Indirect**: see Indirect Fire.\nAfter any shooting the unit cannot start an action this phase.'},
+ {t:'Choosing targets', r:'04.02', b:'Target must be visible to the model, in range and unengaged. One model in the target can be the visible one and another the in-range one. Different weapons can pick different targets.'},
+ {t:'Shooting engaged Monsters / Vehicles', r:'17.03', b:'An engaged enemy Monster or Vehicle can still be shot (not with [BLAST]) at −1 to hit.'},
+ {t:'Visibility', r:'06.01', b:'Line of sight is from any part of the model to any part of the target. Ignore models in the firing unit and in the target unit. "Fully visible" means every facing part of every model can be seen.'},
+ {t:'Indirect shooting', r:'10.07', b:'Unengaged, did not advance. Can target units that are not visible. Target counts as in cover, no hit re-rolls, and unmodified hit rolls of 1–5 fail. If the unit stayed stationary and a friendly unit can see the target, only 1–3 fail.'},
+ {t:'Plunging fire', r:'22.05', b:'+1 to BS against visible ground-level units if the attacker stands on terrain 3" or higher, or is TOWERING and within 12" of the target.'},
+]},
+{id:'attack', title:'Attack sequence', items:[
+ {t:'1. Hit roll', r:'05.01', b:'One D6 per attack. Unmodified 1 always fails. Unmodified 6 is a **critical hit**. Otherwise hit on BS/WS or better.'},
+ {t:'2. Wound roll', r:'05.02', b:'Unmodified 1 fails, unmodified 6 is a **critical wound**.', rows:[['S is 2× T or more','2+'],['S greater than T','3+'],['S equals T','4+'],['S less than T','5+'],['S is half T or less','6+']]},
+ {t:'3. Save rolls', r:'05.03', b:'The defender splits the unit into groups (each CHARACTER alone; other models grouped by matching W, Sv and InSv) and declares the order **before** rolling:\n- A non-character group with a wounded model goes first.\n- No character group before a non-character group.\n- Wounded characters before unwounded characters.\nThen one save die per wounding attack.'},
+ {t:'4. Inflict damage', r:'05.04', b:'Resolve save dice lowest to highest against the current group, wounded model first. Unmodified 1 fails. The attack is stopped by an invulnerable save, or by the armour save after AP. Otherwise the model loses D wounds; excess damage on a slain model is lost.'},
+ {t:'Mortal wounds', r:'06.02', b:'No saves. One wound each, allocated: wounded non-character, any non-character, wounded character, any character. They spill over between models. Resolve normal damage first.'},
+ {t:'Hazard roll', r:'06.03', b:'One D6 for the unit: on a 1–2 it takes 1 mortal wound (3 if every model is a Monster or Vehicle). Used by [HAZARDOUS], Desperate Escape and combat/emergency disembarks.'},
+ {t:'Feel No Pain X+', r:'24.12', b:'Roll per wound that would be lost (including mortal wounds); on X+ it is not lost. Does not stack; pick one.'},
+ {t:'Attached units', r:'19', b:'A bodyguard takes at most one Leader and one Support unit. Use the highest Toughness among bodyguard models. Characters are allocated last unless [PRECISION] is used. Leader abilities that work "while leading" continue after the bodyguard dies.'},
+]},
+{id:'charge', title:'Charge phase', phase:3, items:[
+ {t:'Declare', r:'11.02', b:'Eligible if within 12" of an enemy, unengaged, and did not advance or fall back this turn.'},
+ {t:'Roll, then pick targets', r:'11.04', b:'Roll 2D6 first. Then choose targets within 12" and within the roll. You may decline after seeing the roll.'},
+ {t:'Charge move', r:'11.04', b:'- Every model ends closer to a target; if it can end engaged (or within 1") it must.\n- The unit must end engaged with **every** target and with no other enemy unit.\n- If that is impossible the charge fails and nobody moves.\n- Charging models get Fights First until end of turn.'},
+ {t:'After reserves', r:'20.04', b:'Units that arrived by ingress or Deep Strike this turn start more than 8" away, so they need a 9+ once engagement range is counted.'},
+]},
+{id:'fight', title:'Fight phase', phase:4, items:[
+ {t:'Steps', r:'12', b:'- Start-of-phase rules\n- **Pile in**: active player moves all their units, then the opponent\n- **Fight**: alternate picking units\n- **Consolidate**: active player first, then the opponent\n- End-of-phase rules'},
+ {t:'Pile in', r:'12.03', b:'Up to 3". For units that are engaged, charged this turn, or are making an overrun fight. Models in base contact do not move. Each moved model ends closer to the nearest target and engaged if possible. The unit must end engaged.'},
+ {t:'Fight order', r:'12.04', b:'- Fights First units alternate, **active player picks first**.\n- Then remaining units alternate, starting with the player who ran out of Fights First units.\n- If a unit gains Fights First mid-phase, return to the Fights First step.\nAny unit that can fight must fight.'},
+ {t:'Making melee attacks', r:'04', b:'Each model picks one melee weapon and targets units it is engaged with. A weapon can split attacks between units, at least one per target.'},
+ {t:'Overrun fight', r:'12.06', b:'A unit that charged but is no longer engaged (its target died) may make one extra pile-in move and then fight.'},
+ {t:'Consolidate', r:'12.08', b:'Up to 3", in this order of priority:\n- **Ongoing** (engaged): move closer to the units you are engaged with.\n- **Engaging** (enemy within 3"): must end engaged with the chosen units. Units pulled in that have not fought yet get to fight.\n- **Objective** (objective within 3"): must end unengaged and in range of it.'},
+]},
+{id:'terrain', title:'Terrain and cover', items:[
+ {t:'Benefit of cover', r:'13.08', b:'**Worsens the attacker\'s BS by 1** (it no longer improves the save). A unit has it when every model is either Infantry/Beasts/Swarm inside a terrain area, or not fully visible because of terrain. Checked per attacking model. Stacks with a separate −1 to hit.'},
+ {t:'Hidden', r:'13.09', b:'Infantry, Beasts or Swarm in a terrain area with light or dense features, whose unit has not shot this turn or last turn, can only be seen within 15". Counts as satisfied on turn one.'},
+ {t:'Gone to ground', r:'13.11.01', b:'A hidden model that is also not fully visible because of dense terrain reduces that detection range by 3" (to 12").'},
+ {t:'Obscuring', r:'13.10', b:'Line of sight that crosses a terrain area with light or dense features is blocked, unless the shooter or the target is inside that area.'},
+ {t:'Solid', r:'13.11', b:'No line of sight through enclosed gaps of a dense feature within 3" of ground level (ground floors block sight; upper windows do not).'},
+ {t:'Terrain types', r:'13.02', b:'- **Exposed** (craters, debris): no effect.\n- **Light** (barricades, low walls): cover, free movement.\n- **Dense** (ruins, containers, woods): Infantry, Beasts and Swarm move through freely. Others pass only over sections 2" high or less, otherwise they climb.'},
+ {t:'Climbing', r:'13.06', b:'Vertical distance counts toward the move. Only Infantry, Beasts, Swarm, Fly and Monster models can end on upper floors.'},
+ {t:'Stealth', r:'24.33', b:'If every model has it, ranged attacks against the unit treat it as having cover.'},
+]},
+{id:'obj', title:'Objectives and actions', items:[
+ {t:'Objectives', r:'14', b:'An objective is a whole terrain area; you must have models in it. Where there is no terrain, a 40mm marker is used with 3" range.'},
+ {t:'Control', r:'14.02', b:'Checked at the end of every phase and turn. Add up OC of models in range; highest total controls. Ties control nothing. Battle-shocked models have no OC.'},
+ {t:'Secured', r:'14.03', b:'A secured objective stays yours after you leave until the opponent has the higher total at the end of a phase.'},
+ {t:'Actions', r:'16', b:'A unit cannot start an action if it is battle-shocked, engaged (unless Titanic), has OC 0, or advanced or fell back this turn. After starting one it cannot shoot or charge this turn. Any move other than pile-in or consolidate cancels it.'},
+]},
+{id:'strat', title:'Core stratagems', items:[
+ {t:'Limits', r:'15.01', b:'Each stratagem once per phase per player. A unit can be the target of **only one stratagem per phase**. Battle-shocked units cannot be targeted by your own stratagems.'},
+ {t:'Command Re-roll · 1CP', r:'15.02', b:'Any phase. Re-roll one hit, wound, damage, save, advance, charge or hazard roll, or a roll for number of attacks. Charge rolls are re-rolled in full.'},
+ {t:'Epic Challenge · 1CP', r:'15.03', b:'Fight phase, when a Character unit is picked to fight. One Character model\'s melee weapons gain [PRECISION].'},
+ {t:'Insane Bravery · 1CP', r:'15.04', b:'Your battle-shock step, before a roll. It passes automatically. **Once per battle.** Cannot be used on a unit that is already shocked.'},
+ {t:'Explosives · 1CP', r:'15.05', b:'Your Shooting phase. An unengaged EXPLOSIVES/GRENADES unit that did not advance picks a visible, unengaged enemy within 8". Roll six D6; each 4+ is a mortal wound.'},
+ {t:'Crushing Impact · 1CP', r:'15.06', b:'Your Charge phase, after a Monster or Vehicle ends a charge move. Roll D6 equal to that model\'s Toughness: each 5+ is a mortal wound on the enemy (max 6), each 1 is a mortal wound on your unit. Replaces Tank Shock.'},
+ {t:'Rapid Ingress · 1CP', r:'15.07', b:'End of the opponent\'s Movement phase. One of your reserves units (not Aircraft) makes an ingress move. Not in battle round 1.'},
+ {t:'Fire Overwatch · 1CP', r:'15.08', b:'**End of the opponent\'s Movement phase** only (no longer during charges). One unengaged, non-Titanic unit snap shoots: one visible enemy within 24", hits only on unmodified 6s, no re-rolls, and those hits are not critical hits.'},
+ {t:'Smokescreen · 1CP', r:'15.10', b:'Start of the opponent\'s Shooting phase. One SMOKE unit, and friendly units not fully visible because of it, have cover until the end of the phase.'},
+ {t:'Heroic Intervention · 1CP (+1)', r:'15.11', b:'End of the opponent\'s Charge phase. One unengaged unit within 12" of an enemy makes a charge (Vehicles only if Character or Walker).\n- **Leap to Defend**: only at enemy units that charged this phase.\n- **Into the Fray** (+1CP): any enemy within 6"; the charge roll is capped at 6.'},
+ {t:'Counteroffensive · 2CP', r:'15.12', b:'Opponent\'s Fight phase, after an enemy unit has fought. One of your eligible units gains Fights First and must fight next.'},
+]},
+{id:'wpn', title:'Weapon abilities', items:[
+ {t:'Anti-X Y+', r:'24.03', b:'Against a unit with keyword X, an unmodified wound roll of Y+ is a critical wound.'},
+ {t:'Assault', r:'24.04', b:'Can be fired after advancing.'},
+ {t:'Blast', r:'24.05', b:'+1 attack per full 5 models in the target (Blast X: +X per 5). Never usable against an engaged unit.'},
+ {t:'Cleave X', r:'24.06', b:'Melee version of Blast: if all attacks go into one unit, +X attacks per full 5 models in it.'},
+ {t:'Close-quarters / Pistol', r:'24.07', b:'Can be fired while engaged, at a unit you are engaged with. Non-Monster/Vehicle models fire either these or their other guns, not both.'},
+ {t:'Devastating Wounds', r:'24.10', b:'A critical wound skips the save: after normal damage the target takes mortal wounds equal to the weapon\'s D. Each critical wound can hurt only one model; excess is lost.'},
+ {t:'Extra Attacks', r:'24.11', b:'Used in addition to the one other melee weapon the model picks.'},
+ {t:'Hazardous', r:'24.15', b:'After the unit shoots or fights, one hazard roll per Hazardous weapon used. Failures hit the unit, not the bearer.'},
+ {t:'Heavy', r:'24.16', b:'+1 to hit if the unit is unengaged, was not set up this turn, and no model moved more than 3".'},
+ {t:'Ignores Cover', r:'24.18', b:'Target gets no benefit of cover, including from Stealth.'},
+ {t:'Indirect Fire', r:'24.19', b:'Unlocks indirect shooting at targets out of sight.'},
+ {t:'Lance', r:'24.21', b:'+1 to wound if the bearer\'s unit charged this turn.'},
+ {t:'Lethal Hits', r:'24.23', b:'A critical hit may wound automatically. No wound roll is made, so it cannot be a critical wound.'},
+ {t:'Melta X', r:'24.25', b:'+X damage when the target is within half range.'},
+ {t:'One Shot', r:'24.26', b:'Once per battle.'},
+ {t:'Precision', r:'24.28', b:'If a Character in the target is visible, the attacker may make that Character\'s group the one taking the attacks.'},
+ {t:'Psychic', r:'24.29', b:'May ignore any modifiers to BS/WS and hit rolls.'},
+ {t:'Rapid Fire X', r:'24.30', b:'+X attacks when the target is within half range.'},
+ {t:'Sustained Hits X', r:'24.36', b:'Each critical hit scores X extra hits.'},
+ {t:'Torrent', r:'24.37', b:'Hits automatically.'},
+ {t:'Twin-linked', r:'24.38', b:'Re-roll the wound roll.'},
+]},
+{id:'unit', title:'Unit abilities', items:[
+ {t:'Duplicates', r:'24.02', b:'The same ability from two sources is not cumulative, even with different numbers. Pick one.'},
+ {t:'Fights First', r:'24.13', b:'Counts only if every model in the unit has it. Charging grants it until end of turn.'},
+ {t:'Scouts X"', r:'24.31', b:'Before the battle: make a move of up to X" from your deployment zone ending more than 8" from enemies, or redeploy from reserves into your zone. Scout moves alternate, first-turn player first.'},
+ {t:'Infiltrators', r:'24.20', b:'Deploy anywhere more than 8" horizontally from the enemy deployment zone and enemy units.'},
+ {t:'Lone Operative', r:'24.24', b:'Unless attached, cannot be seen from beyond 12" (or the stated distance).'},
+ {t:'Leader / Support', r:'24.22', b:'Attach to a listed bodyguard unit before the battle. One Leader and one Support per bodyguard.'},
+ {t:'Deadly Demise X', r:'24.08', b:'When destroyed roll a D6: on a 6 every unit within 6" takes X mortal wounds.'},
+ {t:'Damaged X', r:'24.39', b:'At X wounds or fewer, −1 to hit.'},
+ {t:'Firing Deck X', r:'24.14', b:'The transport borrows one ranged weapon each from up to X embarked models. Those units cannot shoot again this turn.'},
+ {t:'Hover', r:'24.17', b:'Flies without the −2" penalty.'},
+ {t:'Aura', r:'22.01', b:'A model is in range of its own aura. The same aura never applies twice.'},
+]},
+{id:'army', title:'Army building', items:[
+ {t:'Battle size', r:'25.03', b:'- **Incursion**: 1000 pts, 2 detachment points, 2 enhancements, max 2 of a datasheet.\n- **Strike Force**: 2000 pts, 3 detachment points, 4 enhancements, max 3 of a datasheet.\nBattleline and Dedicated Transport limits are doubled. Epic Heroes are 1 each.'},
+ {t:'Detachments', r:'25.04', b:'Take several detachments up to your detachment points (each costs 1–3). No duplicates. Each offers a force disposition, which sets your primary mission.'},
+ {t:'Enhancements', r:'25.04', b:'One per Character unit, no duplicates, never on Epic Heroes.'},
+]},
+];
+const PHASES = ['Command','Movement','Shooting','Charge','Fight'];
+function rulesText(){
+  return RULES.map(s => '## '+s.title+'\n'+s.items.map(i => '['+i.r+'] '+i.t+': '+i.b.replace(/\n- /g,' • ').replace(/\n/g,' ')+(i.rows?' '+i.rows.map(r=>r.join(' = ')).join('; '):'')).join('\n')).join('\n\n');
+}
+
+function renderRules(){
+  const q = $('#rules-q').value.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  let html='';
+  for(const s of RULES){
+    const items = s.items.filter(i => { const hay=(s.title+' '+i.t+' '+i.b+' '+i.r).toLowerCase(); return words.every(w=>hay.includes(w)); });
+    if(!items.length) continue;
+    html += '<div class="rsec" id="r-'+s.id+'"><h2>'+esc(s.title)+'</h2>';
+    for(const i of items){
+      html += '<div class="ritem"><div class="hd"><h3>'+esc(i.t)+'</h3><span class="ref">'+esc(i.r)+'</span></div><div class="body">'+md(i.b);
+      if(i.rows) html += '<table class="mini">'+i.rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table>';
+      html += '</div></div>';
+    }
+    html += '</div>';
+  }
+  $('#rules-out').innerHTML = html || '<div class="empty">No rule matches "'+esc(q)+'". Try a single keyword, or ask Claude.</div>';
+}
+$('#rules-chips').innerHTML = RULES.map(s=>'<button class="chip" data-sec="'+s.id+'">'+esc(s.title)+'</button>').join('');
+$('#rules-chips').addEventListener('click', e => { const b=e.target.closest('[data-sec]'); if(!b) return; if($('#rules-q').value){ $('#rules-q').value=''; renderRules(); } const el=$('#r-'+b.dataset.sec); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); });
+$('#rules-q').addEventListener('input', renderRules);
+renderRules();
+
+/* ───────────── Roster parsing (New Recruit / BattleScribe-style HTML export) ───────────── */
+/*PARSER-START*/
+function cleanHTML(node){
+  const ALLOW = {UL:'ul',OL:'ul',LI:'li',STRONG:'strong',B:'strong',EM:'em',I:'em',P:'p',BR:'br'};
+  let out='';
+  node.childNodes.forEach(n => {
+    if(n.nodeType===3){ out += n.nodeValue.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    else if(n.nodeType===1){
+      const tag = ALLOW[n.tagName];
+      if(/^(SCRIPT|STYLE|IFRAME|OBJECT|SVG|IMG)$/i.test(n.tagName)) return;
+      const inner = cleanHTML(n);
+      if(tag==='br') out += '<br>';
+      else if(tag) out += '<'+tag+'>'+inner+'</'+tag+'>';
+      else out += inner;
+    }
+  });
+  return out;
+}
+function safeHTML(str){ return cleanHTML(new DOMParser().parseFromString('<div>'+String(str||'')+'</div>','text/html').body.firstChild); }
+function parseRoster(html, fileName){
+  const doc = new DOMParser().parseFromString(html,'text/html');
+  const T = el => el ? el.textContent.replace(/\s+/g,' ').trim() : '';
+  const units=[]; let faction='';
+  doc.querySelectorAll('[type="card"]').forEach(card => {
+    if(card.querySelector('.rules-list') || !card.querySelector('.modelCharacteristic')) return;
+    if(!faction) faction = (card.getAttribute('catalogue')||'').split(' - ').pop().trim();
+    const u = {name:'',pts:'',profiles:[],loadout:[],weapons:[],keywords:[],factionKeywords:[],abilities:[]};
+    const ptsSpan = [...card.querySelectorAll('span')].find(s => !s.children.length && T(s).toLowerCase()==='pts');
+    if(ptsSpan){ u.pts = T(ptsSpan.previousElementSibling); u.name = T(ptsSpan.parentElement && ptsSpan.parentElement.previousElementSibling); }
+    if(!u.name){ const s=[...card.querySelectorAll('span')].find(s=>T(s)); u.name = T(s) || 'Unit'; }
+    let cur=null;
+    card.querySelectorAll('.modelCharacteristic').forEach(mc => {
+      const label = T(mc.children[0]); const val = T(mc.children[1]);
+      if(!label) return;
+      if(!cur || label in cur){ cur={}; u.profiles.push(cur); }
+      cur[label]=val;
+    });
+    card.querySelectorAll('.model').forEach(m => {
+      const count = T(m.querySelector('.model-name-options > span'));
+      const opts = T(m.querySelector('.model-options'));
+      const line = [count, opts].filter(Boolean).join(' ');
+      if(line) u.loadout.push(line);
+    });
+    card.querySelectorAll('table.weapons-table').forEach(tb => {
+      const kind = /melee/i.test(T(tb.querySelector('th.row-header'))) ? 'melee' : 'ranged';
+      tb.querySelectorAll('tbody tr').forEach(tr => {
+        if(tr.classList.contains('emptyRow')) return;
+        const tds=[...tr.children]; const nameCell=tds[1]; if(!nameCell) return;
+        const name = T(nameCell.querySelector('span')); if(!name) return;
+        const v = tds.slice(2).map(T);
+        u.weapons.push({kind, name, abil:T(nameCell.querySelector('[type="markdown"]')), range:v[0]||'', A:v[1]||'', skill:v[2]||'', S:v[3]||'', AP:v[4]||'', D:v[5]||''});
+      });
+    });
+    card.querySelectorAll('.split').forEach(s => { const t=T(s); if(!t) return; (s.closest('.keywords') ? u.factionKeywords : u.keywords).push(t); });
+    card.querySelectorAll('.rule-name').forEach(rn => { const name=T(rn); if(name) u.abilities.push({name, html: rn.nextElementSibling ? cleanHTML(rn.nextElementSibling) : ''}); });
+    units.push(u);
+  });
+  const rules=[];
+  doc.querySelectorAll('.rules-list .rule').forEach(r => { const rn=r.querySelector('.rule-name'); const name=T(rn); if(name) rules.push({name, html: rn.nextElementSibling ? cleanHTML(rn.nextElementSibling) : ''}); });
+  const name = String(fileName||'Army list').replace(/\.html?$/i,'').trim() || 'Army list';
+  return {name, faction, units, rules};
+}
+/*PARSER-END*/
+const textOf = html => { const d=new DOMParser().parseFromString('<div>'+safeHTML(html).replace(/<\/(li|p)>|<br>/g,'; ')+'</div>','text/html'); return d.body.textContent.replace(/\s+/g,' ').replace(/(; )+/g,'; ').replace(/^; |; $/g,'').trim(); };
+
+/* ───────────── Datasheets view + storage ───────────── */
+let db=null, lists=[], activeId=store.get('slate.active')||'', listsLoaded=false;
+const active = () => lists.find(l=>l.id===activeId) || lists[0] || null;
+const ORDER = ['M','T','Sv','W','LD','OC','InSv'];
+
+function unitHTML(u, idx){
+  const prof = (u.profiles||[]).map(p => '<div class="stats">'+ORDER.filter(k=>p[k]).map(k=>'<div class="stat'+(k==='InSv'?' inv':'')+'"><b>'+esc(p[k])+'</b><span>'+(k==='InSv'?'Inv':k)+'</span></div>').join('')+'</div>').join('');
+  const wt = kind => { const ws=(u.weapons||[]).filter(w=>w.kind===kind); if(!ws.length) return '';
+    return '<div class="scroll-x"><table class="wpn"><thead><tr><th>'+(kind==='melee'?'Melee':'Ranged')+'</th><th>Range</th><th>A</th><th>'+(kind==='melee'?'WS':'BS')+'</th><th>S</th><th>AP</th><th>D</th></tr></thead><tbody>'+
+      ws.map(w=>'<tr><td>'+esc(w.name)+(w.abil?'<span class="wa">'+esc(w.abil)+'</span>':'')+'</td><td>'+esc(w.range)+'</td><td>'+esc(w.A)+'</td><td>'+esc(w.skill)+'</td><td>'+esc(w.S)+'</td><td>'+esc(w.AP)+'</td><td>'+esc(w.D)+'</td></tr>').join('')+'</tbody></table></div>'; };
+  const base = (u.profiles&&u.profiles[0]&&u.profiles[0].Base) ? ' · '+esc(u.profiles[0].Base)+' base' : '';
+  return '<details class="unit" data-i="'+idx+'"><summary><div class="uhead"><h3>'+esc(u.name)+'</h3><span class="pts">'+esc(u.pts||'')+(u.pts?' pts':'')+'</span></div>'+prof+'</summary><div class="ubody">'+
+    ((u.loadout||[]).length?'<div class="small muted">'+u.loadout.map(esc).join('<br>')+base+'</div>':'')+
+    wt('ranged')+wt('melee')+
+    '<div><div class="label">Abilities</div>'+(u.abilities||[]).map(a=>'<div class="abil"><div class="an">'+esc(a.name)+'</div>'+safeHTML(a.html)+'</div>').join('')+'</div>'+
+    '<div class="kw">'+(u.factionKeywords||[]).map(k=>'<span class="f">'+esc(k)+'</span>').join('')+(u.keywords||[]).map(k=>'<span>'+esc(k)+'</span>').join('')+'</div>'+
+    '<div><button class="btn sm" data-askunit="'+idx+'">Ask Claude about this unit</button></div>'+
+  '</div></details>';
+}
+function renderSheets(){
+  const l = active(), out=$('#sheets-out'), pick=$('#list-pick');
+  pick.hidden = lists.length<2; $('#list-del').hidden = !l; $('#unit-q').hidden = !l;
+  pick.innerHTML = lists.map(x=>'<option value="'+esc(x.id)+'"'+(l&&x.id===l.id?' selected':'')+'>'+esc(x.name)+'</option>').join('');
+  $('#subline').textContent = l ? l.name+(l.faction?' · '+l.faction:'') : '11th edition quick reference';
+  if(!l){
+    out.innerHTML = '<div class="empty"><h3>'+(listsLoaded?'No datasheets yet':'Loading your datasheets…')+'</h3><p class="muted">Your units appear here with stats, weapons and abilities. Use <strong>Import roster</strong> with an HTML export from New Recruit (Share → Pretty print / HTML).</p></div>';
+    renderAskChips(); renderCalcPick(); renderGame(); return;
+  }
+  const q = $('#unit-q').value.trim().toLowerCase();
+  const hit = u => !q || JSON.stringify([u.name,u.keywords,u.weapons.map(w=>[w.name,w.abil]),u.abilities.map(a=>a.name)]).toLowerCase().includes(q);
+  let html = l.units.map((u,i)=>hit(u)?unitHTML(u,i):'').join('');
+  if(!html) html='<div class="empty">No unit matches that filter.</div>';
+  if((l.rules||[]).length && !q) html += '<details class="unit"><summary><div class="uhead"><h3>Army and shared rules</h3><span class="pts">'+l.rules.length+'</span></div></summary><div class="ubody"><div>'+l.rules.map(a=>'<div class="abil"><div class="an">'+esc(a.name)+'</div>'+safeHTML(a.html)+'</div>').join('')+'</div></div></details>';
+  out.innerHTML = html;
+  renderAskChips(); renderCalcPick(); renderGame();
+}
+$('#unit-q').addEventListener('input', renderSheets);
+$('#list-pick').addEventListener('change', e => { activeId=e.target.value; store.set('slate.active',activeId); renderSheets(); });
+$('#sheets-out').addEventListener('click', e => { const b=e.target.closest('[data-askunit]'); if(!b) return; const u=active().units[+b.dataset.askunit]; go('ask'); const box=$('#ask-box'); box.value='About my '+u.name+': '; box.focus(); });
+function sheetMsg(text, err){ $('#sheet-msg').innerHTML = text ? '<div class="note'+(err?' err':'')+'">'+esc(text)+'</div>' : ''; }
+
+$('#file-in').addEventListener('change', async e => {
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  let parsed; try{ parsed = parseRoster(await f.text(), f.name); }catch(err){ parsed={units:[]}; }
+  if(!parsed.units.length){ sheetMsg('No datasheets found in "'+f.name+'". Export the roster from New Recruit as HTML with datasheets shown, then import that file.', true); return; }
+  const id = (parsed.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'list')+'-'+Date.now().toString(36);
+  const data = {...parsed, importedAt:new Date().toISOString()};
+  lists = lists.filter(l=>l.id!==id).concat([{id, ...data}]); activeId=id; store.set('slate.active',id); renderSheets();
+  if(!db){ sheetMsg('Imported '+parsed.units.length+' units for this visit. Saving needs you to be signed in on claude.ai.', true); return; }
+  try{ await db.collection('lists').doc(id).set(data); sheetMsg('Imported and saved '+parsed.units.length+' units from "'+parsed.name+'".'); }
+  catch(err){ sheetMsg(err && err.code==='quota_exceeded' ? 'Imported for this visit, but storage is full. Delete an old list and import again to save it.' : 'Imported for this visit, but it could not be saved. Only the owner of this page can save lists.', true); }
+});
+let delArmed=false;
+$('#list-del').addEventListener('click', async () => {
+  const l=active(); if(!l) return; const b=$('#list-del');
+  if(!delArmed){ delArmed=true; b.textContent='Tap again to delete "'+l.name+'"'; setTimeout(()=>{delArmed=false;b.textContent='Delete list';},3500); return; }
+  delArmed=false; b.textContent='Delete list';
+  lists=lists.filter(x=>x.id!==l.id); renderSheets();
+  if(db){ try{ await db.collection('lists').doc(l.id).delete(); toast('List deleted'); }catch(e){ toast('Could not delete the saved copy'); } }
+});
+
+/* ───────────── Ask Claude ───────────── */
+let sample=null, turns=[], askCtl=null;
+function listText(l){
+  const gloss=new Map(); const lines=['ARMY LIST: '+l.name+(l.faction?' ('+l.faction+')':'')];
+  for(const u of l.units){
+    const p=(u.profiles||[]).map(p=>ORDER.filter(k=>p[k]).map(k=>k+' '+p[k]).join(', ')).join(' | ');
+    lines.push('\nUNIT: '+u.name+(u.pts?' ('+u.pts+' pts)':'')+'\n  Profile: '+p+(u.loadout.length?'\n  Models: '+u.loadout.join('; '):''));
+    for(const w of u.weapons) lines.push('  '+(w.kind==='melee'?'Melee':'Ranged')+': '+w.name+(w.abil?' ['+w.abil+']':'')+' — Range '+w.range+', A '+w.A+', '+(w.kind==='melee'?'WS ':'BS ')+w.skill+', S '+w.S+', AP '+w.AP+', D '+w.D);
+    lines.push('  Keywords: '+u.factionKeywords.concat(u.keywords).join(', '));
+    const names=[];
+    for(const a of u.abilities){ const t=textOf(a.html); const key=a.name+'|'+t; if(!gloss.has(key)) gloss.set(key,{name:a.name,t,n:0}); const g=gloss.get(key); g.n++; names.push(a.name); }
+    lines.push('  Abilities: '+names.join(', '));
+  }
+  for(const a of (l.rules||[])){ const t=textOf(a.html); const key=a.name+'|'+t; if(!gloss.has(key)) gloss.set(key,{name:a.name,t,n:0}); }
+  lines.push('\nABILITY AND RULE TEXT (as printed on the datasheets):');
+  for(const g of gloss.values()) lines.push('- '+g.name+': '+g.t);
+  return lines.join('\n');
+}
+function askPreamble(){
+  const l=active(); const useList = l && $('#ask-ctx').checked;
+  return 'You are a rules assistant for a player in the middle of a game of Warhammer 40,000, 11th edition (released June 2026). Answer the question about a rules interaction.\n\n'+
+  'How to answer:\n- Lead with the ruling in one sentence (Yes / No / It depends on X), then the reasoning in a few short bullets.\n- Base the answer on the RULES SUMMARY and DATASHEETS below. Cite core rules section numbers in brackets like [11.04] and quote datasheet ability names.\n- 11th edition differs from 10th (cover worsens BS, Overwatch is at the end of the Movement phase, one stratagem per unit per phase, battle-shock persists, charge roll before targets, pile-in then fight then consolidate by player). Never fall back on 10th edition rules when the summary covers the point.\n- If the summary and datasheets do not settle it (a faction stratagem, detachment rule, enhancement, mission rule or errata you were not given), say exactly what text is missing and give the most likely reading, clearly marked as unconfirmed.\n- Keep it short enough to read at the table. Plain language, no preamble.\n\n'+
+  '=== RULES SUMMARY (11th edition core rules, condensed) ===\n'+rulesText()+
+  (fstrats.length ? '\n\n=== MY DETACHMENT STRATAGEMS (summaries) ===\n'+stratsText() : '')+
+  (useList ? '\n\n=== DATASHEETS ===\n'+listText(l).slice(0,150000) : '\n\n(No datasheets supplied for this question.)');
+}
+const ASK_ERR = { rate_limited:'Claude is rate limited right now. Wait a moment and ask again.', session_expired:'Your session expired. Sign in to claude.ai again, then retry.', refused:'Claude declined that question. Try rephrasing it.', prompt_too_large:'That conversation is too long. Start a new chat.', empty_completion:'No answer came back. Try asking in a simpler way.' };
+function renderChat(){
+  const c=$('#chat'); c.innerHTML='';
+  for(const t of turns){ const d=document.createElement('div'); d.className='msg '+(t.role==='user'?'u':'a'); if(t.role==='user') d.textContent=t.content; else d.innerHTML=md(t.content); c.appendChild(d); }
+  $('#ask-chips').hidden = turns.length>0;
+}
+function renderAskChips(){
+  const l=active(); const qs=['Can a unit that fell back still shoot or charge?','How does cover work with Stealth and a −1 to hit?','When can I use Fire Overwatch, and what can it hit?','Walk me through charging two units at once.'];
+  if(l && l.units.length){ const ch=l.units.find(u=>u.keywords.some(k=>/character/i.test(k))); const u0=l.units.find(u=>u!==ch)||l.units[0];
+    if(ch) qs.unshift('Summarise what my '+ch.name+' does each phase.');
+    qs.unshift('What should I remember for my '+u0.name+' in the Shooting and Fight phases?'); }
+  $('#ask-chips').innerHTML = qs.slice(0,5).map(q=>'<button class="chip">'+esc(q)+'</button>').join('');
+  $('#ask-ctx-label').textContent = l ? 'Include my datasheets ('+l.name+')' : 'No datasheets imported yet';
+  $('#ask-ctx').disabled = !l;
+}
+$('#ask-chips').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; $('#ask-box').value=b.textContent; ask(); });
+async function ask(){
+  const box=$('#ask-box'); const q=box.value.trim(); if(!q || !sample || askCtl) return;
+  turns.push({role:'user',content:q}); box.value=''; renderChat();
+  const bubble=document.createElement('div'); bubble.className='msg a'; bubble.textContent='Thinking…'; $('#chat').appendChild(bubble); bubble.scrollIntoView({block:'nearest'});
+  askCtl=new AbortController(); $('#ask-send').disabled=true; $('#ask-stop').hidden=false; $('#ask-note').textContent='';
+  try{
+    const res = await sample([{role:'user',content:askPreamble()}, ...turns.slice(-12)], {cache:false, signal:askCtl.signal, onText:({text})=>{ bubble.innerHTML=md(text); }});
+    turns.push({role:'assistant',content:res.text}); bubble.innerHTML=md(res.text);
+    if(res.truncated) $('#ask-note').textContent='That answer was cut short. Ask a narrower question for the rest.';
+  }catch(e){
+    const code=e&&e.code;
+    if(e && e.text && code!=='refused'){ turns.push({role:'assistant',content:e.text}); bubble.innerHTML=md(e.text); } else { bubble.remove(); if(code!=='cancelled'||!(e&&e.text)){ turns.pop(); box.value=q; } }
+    if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){ $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; $('#ask-unavailable').textContent='Ask Claude is turned off for this page. Allow it from the page\'s Permissions menu and reload to use it.'; }
+    else if(code!=='cancelled') $('#ask-note').textContent = ASK_ERR[code] || 'Something interrupted the answer. Ask again.';
+  }finally{ askCtl=null; $('#ask-send').disabled=false; $('#ask-stop').hidden=true; }
+}
+$('#ask-send').addEventListener('click', ask);
+$('#ask-box').addEventListener('keydown', e => { if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); ask(); } });
+$('#ask-stop').addEventListener('click', () => askCtl && askCtl.abort());
+$('#ask-new').addEventListener('click', () => { if(askCtl) askCtl.abort(); turns=[]; renderChat(); $('#ask-note').textContent=''; });
+
+/* ───────────── Stratagems ───────────── */
+const STRAT_META = {'Command Re-roll':['any',[]],'Epic Challenge':['any',[4]],'Insane Bravery':['you',[0]],'Explosives':['you',[2]],'Crushing Impact':['you',[3]],'Rapid Ingress':['opp',[1]],'Fire Overwatch':['opp',[1]],'Smokescreen':['opp',[2]],'Heroic Intervention':['opp',[3]],'Counteroffensive':['opp',[4]]};
+let fstrats=[], sTurn='any', sPhase=-1;
+const coreStrats = () => RULES.find(s=>s.id==='strat').items.filter(i=>i.t.includes(' · ')).map(i=>{ const [name,cp]=i.t.split(' · '); const m=STRAT_META[name]||['any',[]]; return {name, cp:cp.replace('CP','').trim(), source:'Core', turn:m[0], phases:m[1], body:i.b, r:i.r, core:true}; });
+const allStrats = () => fstrats.concat(coreStrats());
+const TURN_LABEL = {you:'Your turn', opp:"Opponent's turn", any:'Either turn'};
+function stratHTML(s){
+  const ph = s.phases.length ? s.phases.map(p=>PHASES[p]).join(' / ') : 'Any phase';
+  let body;
+  if(s.core) body = md(s.body);
+  else body = [['When',s.when],['Target',s.target],['Effect',s.effect],['Restrictions',s.restrict]].filter(x=>x[1]).map(x=>'<p><strong>'+x[0]+':</strong> '+esc(x[1])+'</p>').join('');
+  return '<div class="strat'+(s.core?'':' fac')+'"><div class="hd"><h3>'+esc(s.name)+'</h3><span class="cp">'+esc(s.cp)+'CP</span></div><div class="meta">'+esc(s.source||'Custom')+' · '+TURN_LABEL[s.turn]+' · '+esc(ph)+(s.r?' · <span class="ref">'+esc(s.r)+'</span>':'')+'</div>'+body+
+    (s.core?'':'<div><button class="btn sm quiet danger" data-delstrat="'+esc(s.id)+'">Remove</button></div>')+'</div>';
+}
+function renderStrats(){
+  $('#st-phase').innerHTML = '<button class="chip" data-ph="-1" aria-pressed="'+(sPhase===-1)+'">All phases</button>'+PHASES.map((p,i)=>'<button class="chip" data-ph="'+i+'" aria-pressed="'+(sPhase===i)+'">'+p+'</button>').join('');
+  $$('#st-turn .chip').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.turn===sTurn)));
+  const list = allStrats().filter(s => (sTurn==='any'||s.turn==='any'||s.turn===sTurn) && (sPhase===-1||!s.phases.length||s.phases.includes(sPhase)));
+  $('#strats-out').innerHTML = list.map(stratHTML).join('') || '<div class="empty">No stratagem fits that turn and phase.</div>';
+}
+$('#st-turn').addEventListener('click', e => { const b=e.target.closest('[data-turn]'); if(!b) return; sTurn=b.dataset.turn; renderStrats(); });
+$('#st-phase').addEventListener('click', e => { const b=e.target.closest('[data-ph]'); if(!b) return; sPhase=+b.dataset.ph; renderStrats(); });
+let delStratArmed='';
+$('#strats-out').addEventListener('click', async e => { const b=e.target.closest('[data-delstrat]'); if(!b) return; const id=b.dataset.delstrat;
+  if(delStratArmed!==id){ delStratArmed=id; b.textContent='Tap again to remove'; setTimeout(()=>{ if(delStratArmed===id){ delStratArmed=''; b.textContent='Remove'; } },3500); return; }
+  delStratArmed=''; fstrats=fstrats.filter(s=>s.id!==id); renderStrats(); renderGame();
+  if(db){ try{ await db.collection('strats').doc(id).delete(); }catch(err){ toast('Could not remove the saved copy'); } } });
+$('#sa-save').addEventListener('click', async () => {
+  const name=$('#sa-name').value.trim(), effect=$('#sa-effect').value.trim(); const msg=$('#sa-msg');
+  if(!name||!effect){ msg.textContent='Give it a name and describe what it does.'; return; }
+  const ph=+$('#sa-phase').value; const data={name, cp:String($('#sa-cp').value||'1'), source:$('#sa-src').value.trim()||'Custom', turn:$('#sa-turn').value, phases:ph<0?[]:[ph], effect, order:Date.now()};
+  const id=(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'strat')+'-'+Date.now().toString(36);
+  fstrats=[{id, ...data}].concat(fstrats); renderStrats(); renderGame(); $('#sa-name').value=''; $('#sa-effect').value='';
+  if(!db){ msg.textContent='Added for this visit. Sign in on claude.ai to save it.'; return; }
+  try{ await db.collection('strats').doc(id).set(data); msg.textContent='Saved.'; }catch(err){ msg.textContent='Added for this visit, but it could not be saved.'; }
+});
+function stratsText(){ return fstrats.map(s=>'- '+s.name+' ('+s.cp+'CP, '+(s.source||'Custom')+', '+TURN_LABEL[s.turn]+', '+(s.phases.length?s.phases.map(p=>PHASES[p]).join('/'):'any')+' phase)'+(s.when?' WHEN: '+s.when:'')+(s.target?' TARGET: '+s.target:'')+' EFFECT: '+s.effect+(s.restrict?' RESTRICTIONS: '+s.restrict:'')).join('\n'); }
+renderStrats();
+
+/* ───────────── Game tracker ───────────── */
+const freshGame = () => ({round:1, turn:'you', first:'you', phase:0, cp:{you:1,opp:1}, vp:{you:[[0,0],[0,0],[0,0],[0,0],[0,0]], opp:[[0,0],[0,0],[0,0],[0,0],[0,0]]}});
+let game=freshGame(), hist=[], saveT=null, saving=Promise.resolve(), gameLoaded=false;
+function saveGame(){
+  store.set('slate.game', JSON.stringify(game));
+  if(!db) return;
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{ const snap=JSON.parse(JSON.stringify(game)); saving=saving.then(()=>db.doc('game/current').set(snap)).then(()=>{$('#g-save').textContent='Saved';},()=>{$('#g-save').textContent='Saved on this device only';}); },700);
+}
+function mutate(fn){ hist.push(JSON.stringify(game)); if(hist.length>40) hist.shift(); fn(); renderGame(); saveGame(); }
+const PHASE_RX=[/command phase/i,/movement phase|advance move|fall-back move|normal move|ingress move|scout/i,/shooting phase|\bshoot|ranged attack/i,/charge/i,/fight|melee|pile|consolidat/i];
+function renderGame(){
+  $('#g-round').textContent=game.round; $('#g-turn').textContent=game.turn==='you'?'You':'Opponent';
+  $('#g-phases').innerHTML=PHASES.map((p,i)=>'<button data-ph="'+i+'" aria-pressed="'+(i===game.phase)+'">'+p+'</button>').join('');
+  $('#cp-you').textContent=game.cp.you; $('#cp-opp').textContent=game.cp.opp;
+  const sec=RULES.find(s=>s.phase===game.phase);
+  $('#g-steps').innerHTML='<div class="label">'+PHASES[game.phase]+' phase reminders</div>'+md(sec.items[0].b)+'<button class="btn sm quiet" data-jump="'+sec.id+'">Open '+esc(sec.title.toLowerCase())+' rules</button>';
+  const l=active(); let ah='';
+  if(l){ const seen=new Map();
+    for(const u of l.units) for(const a of u.abilities){ const t=textOf(a.html); if(PHASE_RX[game.phase].test(t)||PHASE_RX[game.phase].test(a.name)){ if(!seen.has(a.name)) seen.set(a.name,{t,us:[]}); if(!seen.get(a.name).us.includes(u.name)) seen.get(a.name).us.push(u.name); } }
+    if(seen.size) ah='<div class="label" style="margin-top:8px">Your abilities that mention this phase</div>'+[...seen].map(([n,v])=>'<div class="abil"><div class="an">'+esc(n)+' <span class="small muted" style="font-family:var(--body);font-weight:400">'+esc(v.us.length>3?v.us.length+' units':v.us.join(', '))+'</span></div><div class="small">'+esc(v.t)+'</div></div>').join('');
+  }
+  const now=allStrats().filter(s=>(s.turn==='any'||s.turn===game.turn)&&(!s.phases.length||s.phases.includes(game.phase)));
+  const sh=now.length?'<div class="label" style="margin-top:8px">Stratagems you can use now</div><div class="kw">'+now.map(s=>'<span'+(s.core?'':' class="f"')+'>'+esc(s.name)+' · '+esc(s.cp)+'CP</span>').join('')+'</div>':'';
+  $('#g-abils').innerHTML=sh+ah;
+  const tb=$('#vp tbody');
+  if(!tb.children.length) tb.innerHTML=[0,1,2,3,4].map(r=>'<tr><td class="label">'+(r+1)+'</td>'+['you','opp'].map(w=>[0,1].map(k=>'<td><input type="number" min="0" inputmode="numeric" id="vp-'+w+'-'+r+'-'+k+'" data-w="'+w+'" data-r="'+r+'" data-k="'+k+'" aria-label="Round '+(r+1)+' '+(w==='you'?'your':'opponent')+' '+(k?'secondary':'primary')+'"></td>').join('')).join('')+'</tr>').join('');
+  for(const w of ['you','opp']) for(let r=0;r<5;r++) for(let k=0;k<2;k++){ const el=$('#vp-'+w+'-'+r+'-'+k); if(document.activeElement!==el) el.value=game.vp[w][r][k]||''; }
+  const tot=w=>game.vp[w].reduce((s,x)=>s+(+x[0]||0)+(+x[1]||0),0);
+  $('#vp-you').textContent=tot('you'); $('#vp-opp').textContent=tot('opp');
+  $('#g-back').disabled=!hist.length;
+}
+$('#g-phases').addEventListener('click', e => { const b=e.target.closest('[data-ph]'); if(b) mutate(()=>{game.phase=+b.dataset.ph;}); });
+$('#g-steps').addEventListener('click', e => { const b=e.target.closest('[data-jump]'); if(!b) return; go('rules'); $('#rules-q').value=''; renderRules(); const el=$('#r-'+b.dataset.jump); if(el) el.scrollIntoView({block:'start'}); });
+$('#g-next').addEventListener('click', () => mutate(()=>{
+  if(game.phase<4){ game.phase++; return; }
+  game.phase=0;
+  if(game.turn===game.first){ game.turn = game.first==='you'?'opp':'you'; }
+  else { game.turn=game.first; if(game.round<5) game.round++; else { toast('Battle round 5 is over. Final scores below.'); game.phase=4; game.turn = game.first==='you'?'opp':'you'; return; } }
+  game.cp.you++; game.cp.opp++; toast('Command phase: both players gain 1 CP');
+}));
+$('#g-back').addEventListener('click', () => { if(!hist.length) return; game=JSON.parse(hist.pop()); renderGame(); saveGame(); });
+$('#g-turn').addEventListener('click', () => mutate(()=>{ game.turn=game.turn==='you'?'opp':'you'; if(game.round===1&&game.phase===0) game.first=game.turn; }));
+$('#g-turn').style.cursor='pointer'; $('#g-turn').title='Tap to switch whose turn it is';
+$$('[data-cp]').forEach(b=>b.addEventListener('click',()=>mutate(()=>{ const w=b.dataset.cp; game.cp[w]=Math.max(0,game.cp[w]+(+b.dataset.d)); })));
+$('#vp').addEventListener('change', e => { const i=e.target; if(!i.dataset.w) return; mutate(()=>{ game.vp[i.dataset.w][+i.dataset.r][+i.dataset.k]=Math.max(0,parseInt(i.value,10)||0); }); });
+let resetArmed=false;
+$('#g-reset').addEventListener('click', () => { const b=$('#g-reset'); if(!resetArmed){ resetArmed=true; b.textContent='Tap again to clear this game'; setTimeout(()=>{resetArmed=false;b.textContent='New game';},3500); return; } resetArmed=false; b.textContent='New game'; mutate(()=>{ game=freshGame(); }); toast('New game. Both players start the first Command phase with 1 CP. Tap the turn to set who goes first.'); });
+
+/* ───────────── Attack calculator ───────────── */
+function avgDice(s){ s=String(s||'').toUpperCase().replace(/\s+/g,''); let total=0, ok=false;
+  for(const part of s.split('+')){ let m; if((m=part.match(/^(\d*)D(\d+)$/))){ total += (parseInt(m[1]||'1',10))*((+m[2]+1)/2); ok=true; } else if(/^\d+(\.\d+)?$/.test(part)){ total+=parseFloat(part); ok=true; } }
+  return ok?total:0; }
+function faces(need, mod, critOn, rr){ let c=0,h=0,f=0;
+  for(let r=1;r<=6;r++){ if(r===1) f++; else if(r>=critOn) c++; else if(r+mod>=need) h++; else f++; }
+  c/=6; h/=6; f/=6; const p = rr==='ones' ? 1/6 : rr==='all' ? f : 0;
+  return {crit:c+p*c, hit:h+p*h}; }
+function calc(){
+  const n=id=>{ const v=$('#'+id).value; return v===''?null:+v; };
+  const A=avgDice($('#c-a').value), D=avgDice($('#c-d').value), sk=n('c-sk')||4, S=n('c-s')||1, AP=n('c-ap')||0, Tt=n('c-t')||1, sv=n('c-sv')||7, inv=n('c-inv'), fnp=n('c-fnp'), W=n('c-w'), sus=n('c-sus')||0, anti=n('c-anti');
+  let hitsN, crits;
+  if($('#c-torrent').checked){ hitsN=A; crits=0; }
+  else { const ph=faces(sk+($('#c-cover').checked?1:0), +$('#c-hm').value, 6, $('#c-rh').value); crits=A*ph.crit; hitsN=A*ph.hit+crits*sus; }
+  const lethal=$('#c-lethal').checked; const autoW = lethal?crits:0; const toRoll = hitsN + (lethal?0:crits);
+  const need = S>=2*Tt?2 : S>Tt?3 : S===Tt?4 : S*2<=Tt?6 : 5;
+  const pw=faces(need, +$('#c-wm').value, anti||6, $('#c-rw').value);
+  const dev=$('#c-dev').checked; const devW = dev ? toRoll*pw.crit : 0; const wounds = toRoll*pw.hit + (dev?0:toRoll*pw.crit) + autoW;
+  const best=Math.max(2, Math.min(sv-AP, inv||99)); const pFail = best>6 ? 1 : (best-1)/6;
+  const unsaved=wounds*pFail; const effD = W?Math.min(D,W):D; const keep = fnp ? (fnp-1)/6 : 1;
+  const dmg=(unsaved+devW)*effD*keep; const f=x=>(Math.round(x*10)/10).toFixed(1);
+  const cells=[['Hits',f(hitsN+crits)],['Wounds',f(wounds+devW)],['Unsaved',f(unsaved+devW)],['Damage',f(dmg)]];
+  if(W) cells.push(['Models slain','≈ '+f(dmg/W)]);
+  $('#c-out').innerHTML=cells.map(c=>'<div><span class="label">'+c[0]+'</span><b>'+c[1]+'</b></div>').join('')+'<div><span class="label">Wound on</span><b>'+need+'+</b></div><div><span class="label">Save on</span><b>'+(best>6?'none':best+'+')+'</b></div>';
+}
+$$('#v-game .calc input, #v-game .checks input, #c-rh, #c-rw, #c-hm, #c-wm').forEach(el=>el.addEventListener('input',calc));
+function renderCalcPick(){
+  const l=active(); $('#c-pick-wrap').hidden=!l; if(!l) return;
+  $('#c-pick').innerHTML='<option value="">Choose a weapon…</option>'+l.units.map((u,ui)=>'<optgroup label="'+esc(u.name)+'">'+u.weapons.map((w,wi)=>'<option value="'+ui+':'+wi+'">'+esc(w.name+(w.kind==='melee'?' (melee)':''))+'</option>').join('')+'</optgroup>').join('');
+}
+$('#c-pick').addEventListener('change', e => {
+  if(!e.target.value) return; const [ui,wi]=e.target.value.split(':').map(Number); const w=active().units[ui].weapons[wi]; const ab=(w.abil||'').toLowerCase(); let m;
+  $('#c-a').value=w.A; $('#c-sk').value=parseInt(w.skill,10)||4; $('#c-s').value=parseInt(w.S,10)||1; $('#c-ap').value=parseInt(w.AP,10)||0; $('#c-d').value=w.D;
+  $('#c-lethal').checked=/lethal hits/.test(ab); $('#c-dev').checked=/devastating/.test(ab); $('#c-torrent').checked=/torrent/.test(ab);
+  $('#c-sus').value=(m=ab.match(/sustained hits (\d+)/))?m[1]:0; $('#c-anti').value=(m=ab.match(/anti-[^,]*?(\d)\+/))?m[1]:'';
+  $('#c-rw').value=/twin-linked/.test(ab)?'all':''; calc();
+});
+calc();
+
+/* ───────────── Tabs ───────────── */
+const TABS=['strats','rules','sheets','ask','game'];
+function go(tab, push=true){ if(!TABS.includes(tab)) tab='strats';
+  TABS.forEach(t=>{ $('#v-'+t).hidden = t!==tab; });
+  $$('nav.tabs button').forEach(b=>{ if(b.dataset.tab===tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  if(push && location.hash!=='#'+tab){ try{ history.replaceState(null,'','#'+tab); }catch(e){ location.hash=tab; } }
+  store.set('slate.tab',tab); }
+$$('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{ go(b.dataset.tab); window.scrollTo(0,0); }));
+window.addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+go(location.hash.slice(1) || store.get('slate.tab') || 'strats', false);
+
+/* ───────────── Boot ───────────── */
+try{ const g=JSON.parse(store.get('slate.game')||'null'); if(g && g.vp && g.cp) game=g; }catch(e){}
+renderSheets(); renderChat();
+(async () => {
+  const c = window.claude;
+  if(!c || !c.use){ listsLoaded=true; renderSheets(); $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; return; }
+  c.use('sample').then(s => { sample=s; if(!s){ $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; } });
+  db = await c.use('db');
+  if(!db){ listsLoaded=true; renderSheets(); sheetMsg('Saved datasheets are unavailable in this view. Sign in on claude.ai to load them.', true); return; }
+  const slow=setTimeout(()=>{ if(!listsLoaded) sheetMsg('Still trying to reach your saved datasheets…'); },10000);
+  db.collection('lists').onSnapshot(snap => {
+    if(!snap.metadata.fromCache || snap.size){ clearTimeout(slow); if(!listsLoaded) sheetMsg(''); listsLoaded=true; }
+    const unsaved = lists.filter(l=>!snap.docs.some(d=>d.id===l.id) && l._local);
+    lists = snap.docs.map(d=>({id:d.id, ...d.data()})).filter(l=>Array.isArray(l.units)).map(l=>({...l, units:l.units.map(u=>({profiles:[],loadout:[],weapons:[],keywords:[],factionKeywords:[],abilities:[],...u})), rules:l.rules||[]})).concat(unsaved);
+    lists.sort((a,b)=>String(b.importedAt||'').localeCompare(String(a.importedAt||'')));
+    renderSheets();
+  }, err => { clearTimeout(slow); listsLoaded=true; renderSheets(); sheetMsg('Saved datasheets could not be loaded. You can still import a roster for this visit.', true); });
+  db.collection('strats').onSnapshot(snap => {
+    fstrats = snap.docs.map(d=>({id:d.id, ...d.data()})).filter(s=>s.name && s.effect).map(s=>({...s, cp:String(s.cp==null?'1':s.cp), turn:TURN_LABEL[s.turn]?s.turn:'any', phases:Array.isArray(s.phases)?s.phases.filter(p=>PHASES[p]):[]}));
+    fstrats.sort((a,b)=>(a.order||0)-(b.order||0));
+    renderStrats(); renderGame();
+  }, () => {});
+  try{ const g=await db.doc('game/current').get(); if(g.exists && !hist.length){ const d=g.data(); if(d && d.vp && d.cp){ game=JSON.parse(JSON.stringify(d)); renderGame(); } } }catch(e){}
+})();
+</script>
+</body>
+</html>
