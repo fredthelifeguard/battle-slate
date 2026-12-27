@@ -345,7 +345,9 @@ table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;bo
 </div>
 <div id="toast" hidden></div>
 
-<script src="importers.js"></script>
+<!-- Raise the number after ?v= whenever importers.js changes. Browsers keep a script for a while, and a
+     reload does not refetch it, so without a new address people would run the old importers with the new page. -->
+<script src="importers.js?v=4"></script>
 <script>
 "use strict";
 const $ = (s, r=document) => r.querySelector(s);

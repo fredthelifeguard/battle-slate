@@ -104,3 +104,8 @@ or open `tests/test.html` in a browser.
 
 The page is published as a Claude artifact made of two files, `index.html` and `importers.js`. Ask Claude Code to
 republish the artifact from this folder after a change.
+
+## After changing importers.js
+
+Raise the number in `<script src="importers.js?v=4">` in `index.html`. Browsers keep a script for about ten minutes
+and a reload does not refetch it, so without a new address visitors would run the old importers with the new page.
