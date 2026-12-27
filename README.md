@@ -33,7 +33,7 @@ Open **Sheets**, then **Import a list**. Choose a file or paste into the box; th
 ### Yellowscribe
 
 Yellowscribe turns a roster into data for Tabletop Simulator and gives back an eight-character code. The data
-sits at `https://yellowscribe.xyz/get_army_by_id?id=<code>` for ten minutes.
+sits at `https://yellowscribe.link/get_army_by_id?id=<code>` for ten minutes.
 
 A web page cannot read that address itself: Yellowscribe's server does not allow requests from other sites,
 and claude.ai blocks pages from contacting outside hosts. So the import takes one manual step:

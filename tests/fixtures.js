@@ -100,7 +100,7 @@ FIX.handTyped = `Friday game
 Total: 1000 pts
 `;
 
-/* What yellowscribe.xyz/get_army_by_id returns for an 11th edition roster (trimmed, with invented numbers). */
+/* What yellowscribe.link/get_army_by_id returns for an 11th edition roster (trimmed, with invented numbers). */
 FIX.yellowscribe = JSON.stringify({
   edition: "11e",
   order: ["aaaa0001", "aaaa0002"],

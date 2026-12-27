@@ -73,9 +73,9 @@ function parseRoster(html, fileName){
 
 /* ───────────── Yellowscribe ─────────────
    Yellowscribe turns a roster into JSON for Tabletop Simulator and serves it for ten minutes at
-   yellowscribe.xyz/get_army_by_id?id=<8 hex digits>. That JSON carries stat lines, weapons, abilities
+   yellowscribe.link/get_army_by_id?id=<8 hex digits>. That JSON carries stat lines, weapons, abilities
    and keywords, but no points values and no army-wide rules. */
-const YS_HOST = 'https://yellowscribe.xyz';
+const YS_HOST = 'https://yellowscribe.link';
 function ysCode(input){
   const t = String(input||'').trim();
   let m = t.match(/^[0-9a-f]{8}$/i);

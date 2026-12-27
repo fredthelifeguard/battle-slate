@@ -637,7 +637,7 @@ async function importAny(text, fileName){
   $('#imp-text').value=''; $('#imp-ys').hidden=true; impMsg(''); $('#imp').open=false;
   return true;
 }
-/* A Yellowscribe code points at roster data on yellowscribe.xyz. Its server sends no cross-origin header and
+/* A Yellowscribe code points at roster data on yellowscribe.link. Its server sends no cross-origin header and
    claude.ai blocks outside requests, so a browser page is normally refused. Try anyway, then fall back to
    having the person open the data in a tab and paste it. */
 async function ysFetch(code){

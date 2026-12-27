@@ -30,15 +30,16 @@ const FOUR = ['Lord Discordant on Helstalker', 'Warpsmith', 'Legionaries', 'Forg
 try {
   // ── detectImport ──
   eq('detect: bare Yellowscribe code', detectImport(' 1a2B3c4d '), 'ys-code');
-  eq('detect: Yellowscribe link', detectImport('https://yellowscribe.xyz/get_army_by_id?id=1a2b3c4d'), 'ys-code');
-  eq('detect: code is lower-cased', ysCode('https://yellowscribe.xyz/get_army_by_id?id=1A2B3C4D'), '1a2b3c4d');
+  eq('detect: Yellowscribe link', detectImport('https://yellowscribe.link/get_army_by_id?id=1a2b3c4d'), 'ys-code');
+  eq('detect: code is lower-cased', ysCode('https://yellowscribe.link/get_army_by_id?id=1A2B3C4D'), '1a2b3c4d');
+  eq('detect: a link on an older Yellowscribe address still gives the code', ysCode('https://yellowscribe.xyz/get_army_by_id?id=1a2b3c4d'), '1a2b3c4d');
   eq('detect: nine hex digits is not a code', ysCode('1a2b3c4d5'), '');
   eq('detect: an eight-letter hex word inside a list is not a code', detectImport('deadbeef squad (90 pts)'), 'text');
   eq('detect: Yellowscribe JSON', detectImport(FIX.yellowscribe), 'ys-json');
   eq('detect: HTML export', detectImport('<!DOCTYPE html><html><body><div type="card"></div></body></html>'), 'html');
   eq('detect: text list', detectImport(FIX.gwApp), 'text');
   eq('detect: nothing', detectImport('   '), '');
-  eq('link: code to URL', ysUrl('1a2b3c4d'), 'https://yellowscribe.xyz/get_army_by_id?id=1a2b3c4d');
+  eq('link: code to URL', ysUrl('1a2b3c4d'), 'https://yellowscribe.link/get_army_by_id?id=1a2b3c4d');
 
   // ── Official app text ──
   const gw = parseTextList(FIX.gwApp, '');
