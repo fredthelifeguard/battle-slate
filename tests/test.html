@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battle Slate importer tests</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:24px;max-width:900px} .ok{color:#2c6a48} .bad{color:#9a2d28;font-weight:600} pre{white-space:pre-wrap}</style>
+</head>
+<body>
+<h1>Importer tests</h1>
+<p id="summary">Running…</p>
+<pre id="out"></pre>
+<script src="../importers.js"></script>
+<script src="fixtures.js"></script>
+<script>
+"use strict";
+const lines = []; let pass = 0, fail = 0;
+function eq(label, got, want){
+  const g = JSON.stringify(got), w = JSON.stringify(want);
+  if(g === w){ pass++; lines.push('<span class="ok">PASS</span> ' + label); }
+  else { fail++; lines.push('<span class="bad">FAIL</span> ' + label + '\n     got  ' + g + '\n     want ' + w); }
+}
+function throws(label, fn, pattern){
+  try{ fn(); fail++; lines.push('<span class="bad">FAIL</span> ' + label + ' (no error thrown)'); }
+  catch(e){ eq(label, pattern.test(e.message), true); }
+}
+const names = l => l.units.map(u => u.name);
+const pts = l => l.units.map(u => u.pts);
+const FOUR = ['Lord Discordant on Helstalker', 'Warpsmith', 'Legionaries', 'Forgefiend'];
+
+try {
+  // ── detectImport ──
+  eq('detect: bare Yellowscribe code', detectImport(' 1a2B3c4d '), 'ys-code');
+  eq('detect: Yellowscribe link', detectImport('https://yellowscribe.xyz/get_army_by_id?id=1a2b3c4d'), 'ys-code');
+  eq('detect: code is lower-cased', ysCode('https://yellowscribe.xyz/get_army_by_id?id=1A2B3C4D'), '1a2b3c4d');
+  eq('detect: nine hex digits is not a code', ysCode('1a2b3c4d5'), '');
+  eq('detect: an eight-letter hex word inside a list is not a code', detectImport('deadbeef squad (90 pts)'), 'text');
+  eq('detect: Yellowscribe JSON', detectImport(FIX.yellowscribe), 'ys-json');
+  eq('detect: HTML export', detectImport('<!DOCTYPE html><html><body><div type="card"></div></body></html>'), 'html');
+  eq('detect: text list', detectImport(FIX.gwApp), 'text');
+  eq('detect: nothing', detectImport('   '), '');
+  eq('link: code to URL', ysUrl('1a2b3c4d'), 'https://yellowscribe.xyz/get_army_by_id?id=1a2b3c4d');
+
+  // ── Official app text ──
+  const gw = parseTextList(FIX.gwApp, '');
+  eq('app: title line becomes the list name, not a unit', gw.name, 'Iron Tide');
+  eq('app: faction', gw.faction, 'Chaos Space Marines');
+  eq('app: detachment', gw.detachment, 'Soulforged Warpack');
+  eq('app: units', names(gw), FOUR);
+  eq('app: points', pts(gw), ['195', '70', '90', '645']);
+  eq('app: enhancement line with its own points stays on the unit', gw.units[0].loadout, ['Warlord', '1x Baleflamer', '1x Bladed limbs', '1x Impaler chainglaive', 'Enhancements: Conduit of Chaos (20 pts)']);
+  eq('app: nested wargear is marked', gw.units[2].loadout, ['1x Aspiring Champion', '– 1x Astartes chainsword', '– 1x Plasma pistol', '4x Legionary', '– 4x Astartes chainsword', '– 4x Bolt pistol']);
+  eq('app: units are stored as references', gw.units.every(u => u.ref === true && !('profiles' in u)), true);
+  eq('app: file name wins when there is no title', parseTextList('Warpsmith (70 pts)\n', 'tuesday.txt').name, 'tuesday');
+
+  // ── BattleScribe text ──
+  const bs = parseTextList(FIX.battlescribe, 'roster.txt');
+  eq('battlescribe: units', names(bs), FOUR);
+  eq('battlescribe: points', pts(bs), ['195', '70', '90', '645']);
+  eq('battlescribe: faction from the roster line', bs.faction, 'Chaos Space Marines');
+  eq('battlescribe: detachment', bs.detachment, 'Soulforged Warpack');
+  eq('battlescribe: inline wargear', bs.units[0].loadout, ['Baleflamer, Impaler chainglaive, Conduit of Chaos [20pts]']);
+  eq('battlescribe: dotted model lines', bs.units[2].loadout, ['Aspiring Champion: Astartes chainsword, Plasma pistol', '4x Legionary: 4x Astartes chainsword, 4x Bolt pistol']);
+
+  // ── Compact tournament text ──
+  const wtc = parseTextList(FIX.wtc, '');
+  eq('compact: units', names(wtc), FOUR);
+  eq('compact: points', pts(wtc), ['195', '70', '90', '645']);
+  eq('compact: faction', wtc.faction, 'Chaos Space Marines');
+  eq('compact: detachment', wtc.detachment, 'Soulforged Warpack');
+  eq('compact: enhancement line joins the unit above', wtc.units[0].loadout, ['Warlord, Baleflamer, Impaler chainglaive', 'Enhancement: Conduit of Chaos (+20 pts)']);
+  eq('compact: model lines', wtc.units[2].loadout.length, 2);
+
+  // ── Hand-typed ──
+  const hand = parseTextList(FIX.handTyped, '');
+  eq('hand-typed: units', names(hand), FOUR);
+  eq('hand-typed: points', pts(hand), ['195', '70', '90', '645']);
+  eq('hand-typed: first line names the list', hand.name, 'Friday game');
+  eq('hand-typed: nothing to find', parseTextList('just some notes\nno points here', '').units.length, 0);
+
+  // ── Yellowscribe ──
+  const ys = parseYellowscribe(FIX.yellowscribe, '');
+  eq('yellowscribe: units follow the roster order', names(ys), ['Forgefiend', 'Legionaries']);
+  eq('yellowscribe: faction', ys.faction, 'Heretic Astartes');
+  eq('yellowscribe: list name', ys.name, 'Heretic Astartes (Yellowscribe)');
+  eq('yellowscribe: stat line, with escaped quotes repaired', ys.units[0].profiles, [{M: '8"', T: '10', Sv: '3+', W: '12', LD: '6+', OC: '3', InSv: '5+'}]);
+  eq('yellowscribe: no invulnerable save when there is none', 'InSv' in ys.units[1].profiles[0], false);
+  eq('yellowscribe: ranged weapon', ys.units[0].weapons[0], {kind: 'ranged', name: 'Ectoplasma cannon', abil: 'Blast, Anti-Vehicle 4+', range: '36"', A: 'D3', skill: '3+', S: '10', AP: '-3', D: '3'});
+  eq('yellowscribe: melee weapon with no keywords', ys.units[0].weapons[1], {kind: 'melee', name: 'Armoured limbs', abil: '', range: 'Melee', A: '4', skill: '3+', S: '6', AP: '0', D: '1'});
+  eq('yellowscribe: loadout per model', ys.units[1].loadout, ['1x Aspiring Champion: Astartes chainsword, Plasma pistol - standard, Plasma pistol - supercharge', '4x Legionary: Astartes chainsword, Bolt pistol']);
+  eq('yellowscribe: weapon count shown when above one', ys.units[0].loadout, ['1x Forgefiend: 2x Ectoplasma cannon, Armoured limbs']);
+  eq('yellowscribe: ability text is escaped and keeps line breaks', ys.units[1].abilities[0].html, 'Re-roll a wound roll of 1.<br>Within 6&quot; of an objective, re-roll the wound roll.');
+  eq('yellowscribe: swapped angle bracket restored, then escaped', ys.units[0].abilities[1].html, 'Hits of 6 are &gt; ordinary hits and score 1 extra hit.');
+  eq('yellowscribe: keywords', ys.units[0].keywords, ['Vehicle', 'Walker', 'Daemon', 'Chaos', 'Forgefiend']);
+  eq('yellowscribe: no points', pts(ys), ['', '']);
+  eq('yellowscribe: accepts the pre-code shape with "units"', names(parseYellowscribe({order: ['x'], units: {x: {name: 'Warpsmith', modelProfiles: {}, weapons: {}, abilities: {}}}}, 'w.json')), ['Warpsmith']);
+  throws('yellowscribe: expired code', () => parseYellowscribe(FIX.yellowscribeExpired, ''), /expired/i);
+  throws('yellowscribe: cut-off paste', () => parseYellowscribe(FIX.yellowscribe.slice(0, 300), ''), /whole page/i);
+  throws('yellowscribe: unrelated JSON', () => parseYellowscribe('{"hello": 1}', ''), /not Yellowscribe/i);
+
+  // ── Filling a text list from saved datasheets ──
+  const saved = {...ys, id: 'ys-1', name: 'Saved roster'};
+  const text = {...gw, id: 'txt-1'};
+  const shown = resolveLists([text, saved]);
+  const u = Object.fromEntries(shown[0].units.map(x => [x.name, x]));
+  eq('fill: the saved roster is left alone', shown[1], saved);
+  eq('fill: unknown unit is a stub', [u['Warpsmith'].stub, u['Warpsmith'].profiles.length, u['Warpsmith'].pts], [true, 0, '70']);
+  eq('fill: known unit borrows the stat line', u['Forgefiend'].profiles, ys.units[0].profiles);
+  eq('fill: and says where from', u['Forgefiend'].from, 'Saved roster');
+  eq('fill: but keeps the text list points and loadout', [u['Forgefiend'].pts, u['Forgefiend'].loadout], ['645', ['2x Ectoplasma cannon', '1x Armoured limbs']]);
+  eq('fill: nothing dimmed when every weapon is named', u['Forgefiend'].weapons.some(w => w.off), false);
+  eq('fill: weapons the list names come first, the rest are flagged', u['Legionaries'].weapons.map(w => [w.name, !!w.off]),
+    [['Bolt pistol', false], ['Plasma pistol - standard', false], ['Plasma pistol - supercharge', false], ['Astartes chainsword', false]]);
+  const noPlasma = resolveUnit({name: 'legionaries', pts: '90', loadout: ['5x Legionary', '– 5x Astartes chainsword', '– 5x Bolt pistol']}, buildLibrary([saved]));
+  eq('fill: a weapon missing from the list is dimmed and sorted last', noPlasma.weapons.map(w => [w.name, !!w.off]),
+    [['Bolt pistol', false], ['Astartes chainsword', false], ['Plasma pistol - standard', true], ['Plasma pistol - supercharge', true]]);
+  eq('fill: saved datasheet is not changed by the flags', ys.units[1].weapons.some(w => 'off' in w), false);
+  eq('fill: nothing dimmed when the list names no weapons at all', resolveUnit({name: 'Legionaries', loadout: []}, buildLibrary([saved])).weapons.some(w => w.off), false);
+  eq('fill: singular and plural names match', !!findInLibrary(buildLibrary([saved]), 'Legionarie'), true);
+  eq('fill: text lists never supply datasheets', buildLibrary([text]).size, 0);
+  eq('fill: weapon profile names reduce to the wargear name', [weaponBase('➤ Plasma pistol - supercharge'), weaponBase('Daemon hammer (melee)')], ['plasma pistol', 'daemon hammer']);
+} catch(e) {
+  fail++; lines.push('<span class="bad">CRASH</span> ' + (e && e.stack || e));
+}
+document.getElementById('out').innerHTML = lines.join('\n');
+document.getElementById('summary').textContent = 'RESULT: ' + pass + ' passed, ' + fail + ' failed';
+document.title = (fail ? 'FAIL' : 'PASS') + ' ' + pass + '/' + (pass + fail);
+</script>
+</body>
+</html>

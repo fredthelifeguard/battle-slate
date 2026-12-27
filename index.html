@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chaos Marines Battle Slate</title>
+<meta name="claude:search" content="A Warhammer 40,000 11th edition quick reference for use at the table. It has a searchable summary of the core rules, core and detachment stratagems filtered by turn and phase, army datasheets imported from a New Recruit HTML export, a Yellowscribe code or a plain-text list, a rules question box, and a game tracker with command points, victory points and an attack calculator. Also called a 40k battle companion or army cheat sheet.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -120,6 +121,10 @@ table.wpn td .wa{display:block;color:var(--accent);font-size:.82rem;font-weight:
 .abil:last-child{border-bottom:0}
 .abil .an{font-family:var(--display);font-size:1.05rem;font-weight:700;letter-spacing:.02em}
 .abil ul{margin:.15em 0}
+table.wpn tr.off{opacity:.55}
+a{color:var(--accent)}
+.note ol{margin:.4em 0;padding-left:1.4em}
+details.unit > summary .label{margin-top:2px}
 .empty{border:1px dashed var(--muted);border-radius:8px;padding:22px 16px;text-align:center}
 
 /* Stratagems */
@@ -218,12 +223,25 @@ table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;bo
 
   <!-- DATASHEETS -->
   <section id="v-sheets" class="stack" hidden>
-    <div class="row">
+    <div class="row" id="list-row" hidden>
       <select id="list-pick" class="grow" aria-label="Army list" hidden></select>
-      <label class="btn primary" style="display:inline-flex;align-items:center" for="file-in">Import roster</label>
-      <input type="file" id="file-in" accept=".html,.htm,text/html" hidden>
       <button class="btn danger" id="list-del" hidden>Delete list</button>
     </div>
+    <details class="panel" id="imp">
+      <summary>Import a list</summary>
+      <div class="stack" style="margin-top:10px">
+        <div class="row">
+          <label class="btn primary" style="display:inline-flex;align-items:center" for="file-in">Choose a file</label>
+          <span class="small muted grow">New Recruit HTML export, a .txt list, or saved Yellowscribe data</span>
+        </div>
+        <input type="file" id="file-in" accept=".html,.htm,.txt,.json,text/html,text/plain,application/json" hidden>
+        <label class="fld"><span class="label">Or paste here</span>
+          <textarea id="imp-text" spellcheck="false" autocapitalize="off" placeholder="A text list, a Yellowscribe code or link, or the roster data Yellowscribe shows for a code"></textarea></label>
+        <div id="imp-ys" class="note" hidden></div>
+        <div class="row"><button class="btn primary" id="imp-go">Import</button><span class="small muted" id="imp-msg"></span></div>
+        <p class="small muted">HTML and Yellowscribe imports carry full datasheets. A text list has names, points and wargear only, so each unit borrows its datasheet from a roster you imported earlier.</p>
+      </div>
+    </details>
     <div id="sheet-msg"></div>
     <input type="search" id="unit-q" placeholder="Filter units, weapons, keywords…" aria-label="Filter units" hidden>
     <div id="sheets-out" class="stack"></div>
@@ -314,6 +332,7 @@ table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;bo
 </div>
 <div id="toast" hidden></div>
 
+<script src="importers.js"></script>
 <script>
 "use strict";
 const $ = (s, r=document) => r.querySelector(s);
@@ -333,7 +352,7 @@ function md(src){
   return out;
 }
 let toastT; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2600); }
-const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } } };
 
 /* ───────────── Rules data (11th edition core rules, condensed) ───────────── */
 const RULES = [
@@ -500,97 +519,53 @@ $('#rules-chips').addEventListener('click', e => { const b=e.target.closest('[da
 $('#rules-q').addEventListener('input', renderRules);
 renderRules();
 
-/* ───────────── Roster parsing (New Recruit / BattleScribe-style HTML export) ───────────── */
-/*PARSER-START*/
-function cleanHTML(node){
-  const ALLOW = {UL:'ul',OL:'ul',LI:'li',STRONG:'strong',B:'strong',EM:'em',I:'em',P:'p',BR:'br'};
-  let out='';
-  node.childNodes.forEach(n => {
-    if(n.nodeType===3){ out += n.nodeValue.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-    else if(n.nodeType===1){
-      const tag = ALLOW[n.tagName];
-      if(/^(SCRIPT|STYLE|IFRAME|OBJECT|SVG|IMG)$/i.test(n.tagName)) return;
-      const inner = cleanHTML(n);
-      if(tag==='br') out += '<br>';
-      else if(tag) out += '<'+tag+'>'+inner+'</'+tag+'>';
-      else out += inner;
-    }
-  });
-  return out;
-}
-function safeHTML(str){ return cleanHTML(new DOMParser().parseFromString('<div>'+String(str||'')+'</div>','text/html').body.firstChild); }
-function parseRoster(html, fileName){
-  const doc = new DOMParser().parseFromString(html,'text/html');
-  const T = el => el ? el.textContent.replace(/\s+/g,' ').trim() : '';
-  const units=[]; let faction='';
-  doc.querySelectorAll('[type="card"]').forEach(card => {
-    if(card.querySelector('.rules-list') || !card.querySelector('.modelCharacteristic')) return;
-    if(!faction) faction = (card.getAttribute('catalogue')||'').split(' - ').pop().trim();
-    const u = {name:'',pts:'',profiles:[],loadout:[],weapons:[],keywords:[],factionKeywords:[],abilities:[]};
-    const ptsSpan = [...card.querySelectorAll('span')].find(s => !s.children.length && T(s).toLowerCase()==='pts');
-    if(ptsSpan){ u.pts = T(ptsSpan.previousElementSibling); u.name = T(ptsSpan.parentElement && ptsSpan.parentElement.previousElementSibling); }
-    if(!u.name){ const s=[...card.querySelectorAll('span')].find(s=>T(s)); u.name = T(s) || 'Unit'; }
-    let cur=null;
-    card.querySelectorAll('.modelCharacteristic').forEach(mc => {
-      const label = T(mc.children[0]); const val = T(mc.children[1]);
-      if(!label) return;
-      if(!cur || label in cur){ cur={}; u.profiles.push(cur); }
-      cur[label]=val;
-    });
-    card.querySelectorAll('.model').forEach(m => {
-      const count = T(m.querySelector('.model-name-options > span'));
-      const opts = T(m.querySelector('.model-options'));
-      const line = [count, opts].filter(Boolean).join(' ');
-      if(line) u.loadout.push(line);
-    });
-    card.querySelectorAll('table.weapons-table').forEach(tb => {
-      const kind = /melee/i.test(T(tb.querySelector('th.row-header'))) ? 'melee' : 'ranged';
-      tb.querySelectorAll('tbody tr').forEach(tr => {
-        if(tr.classList.contains('emptyRow')) return;
-        const tds=[...tr.children]; const nameCell=tds[1]; if(!nameCell) return;
-        const name = T(nameCell.querySelector('span')); if(!name) return;
-        const v = tds.slice(2).map(T);
-        u.weapons.push({kind, name, abil:T(nameCell.querySelector('[type="markdown"]')), range:v[0]||'', A:v[1]||'', skill:v[2]||'', S:v[3]||'', AP:v[4]||'', D:v[5]||''});
-      });
-    });
-    card.querySelectorAll('.split').forEach(s => { const t=T(s); if(!t) return; (s.closest('.keywords') ? u.factionKeywords : u.keywords).push(t); });
-    card.querySelectorAll('.rule-name').forEach(rn => { const name=T(rn); if(name) u.abilities.push({name, html: rn.nextElementSibling ? cleanHTML(rn.nextElementSibling) : ''}); });
-    units.push(u);
-  });
-  const rules=[];
-  doc.querySelectorAll('.rules-list .rule').forEach(r => { const rn=r.querySelector('.rule-name'); const name=T(rn); if(name) rules.push({name, html: rn.nextElementSibling ? cleanHTML(rn.nextElementSibling) : ''}); });
-  const name = String(fileName||'Army list').replace(/\.html?$/i,'').trim() || 'Army list';
-  return {name, faction, units, rules};
-}
-/*PARSER-END*/
+/* Roster parsing lives in importers.js: parseRoster (HTML), parseYellowscribe, parseTextList, resolveLists. */
 const textOf = html => { const d=new DOMParser().parseFromString('<div>'+safeHTML(html).replace(/<\/(li|p)>|<br>/g,'; ')+'</div>','text/html'); return d.body.textContent.replace(/\s+/g,' ').replace(/(; )+/g,'; ').replace(/^; |; $/g,'').trim(); };
 
 /* ───────────── Datasheets view + storage ───────────── */
-let db=null, lists=[], activeId=store.get('slate.active')||'', listsLoaded=false;
+/* rawLists is what is stored. lists is what is shown: the same, with text lists filled in from saved datasheets. */
+let db=null, rawLists=[], lists=[], activeId=store.get('slate.active')||'', listsLoaded=false, impAuto=false;
 const active = () => lists.find(l=>l.id===activeId) || lists[0] || null;
 const ORDER = ['M','T','Sv','W','LD','OC','InSv'];
+function setLists(raw){
+  rawLists = raw.filter(l=>l && Array.isArray(l.units)).map(l=>({...l, units:l.units.map(u=>({profiles:[],loadout:[],weapons:[],keywords:[],factionKeywords:[],abilities:[],...u})), rules:l.rules||[]}));
+  rawLists.sort((a,b)=>String(b.importedAt||'').localeCompare(String(a.importedAt||'')));
+  lists = resolveLists(rawLists);
+}
+/* Without the claude.ai database (the page opened from the repo or another host), lists and stratagems are kept in this browser. */
+const localLists = {
+  load(){ try{ const a=JSON.parse(store.get('slate.lists')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } },
+  save(){ return store.set('slate.lists', JSON.stringify(rawLists.map(({_local, ...l})=>l))); }
+};
+function useLocal(){
+  setLists(localLists.load()); listsLoaded=true; renderSheets();
+  try{ const s=JSON.parse(store.get('slate.strats')||'[]'); if(Array.isArray(s) && s.length){ fstrats=s.filter(x=>x && x.name && x.effect); renderStrats(); renderGame(); } }catch(e){}
+}
 
 function unitHTML(u, idx){
-  const prof = (u.profiles||[]).map(p => '<div class="stats">'+ORDER.filter(k=>p[k]).map(k=>'<div class="stat'+(k==='InSv'?' inv':'')+'"><b>'+esc(p[k])+'</b><span>'+(k==='InSv'?'Inv':k)+'</span></div>').join('')+'</div>').join('');
+  const prof = (u.profiles||[]).map(p => (p.Name?'<div class="label">'+esc(p.Name)+'</div>':'')+'<div class="stats">'+ORDER.filter(k=>p[k]).map(k=>'<div class="stat'+(k==='InSv'?' inv':'')+'"><b>'+esc(p[k])+'</b><span>'+(k==='InSv'?'Inv':k)+'</span></div>').join('')+'</div>').join('');
   const wt = kind => { const ws=(u.weapons||[]).filter(w=>w.kind===kind); if(!ws.length) return '';
     return '<div class="scroll-x"><table class="wpn"><thead><tr><th>'+(kind==='melee'?'Melee':'Ranged')+'</th><th>Range</th><th>A</th><th>'+(kind==='melee'?'WS':'BS')+'</th><th>S</th><th>AP</th><th>D</th></tr></thead><tbody>'+
-      ws.map(w=>'<tr><td>'+esc(w.name)+(w.abil?'<span class="wa">'+esc(w.abil)+'</span>':'')+'</td><td>'+esc(w.range)+'</td><td>'+esc(w.A)+'</td><td>'+esc(w.skill)+'</td><td>'+esc(w.S)+'</td><td>'+esc(w.AP)+'</td><td>'+esc(w.D)+'</td></tr>').join('')+'</tbody></table></div>'; };
+      ws.map(w=>'<tr'+(w.off?' class="off"':'')+'><td>'+esc(w.name)+(w.abil?'<span class="wa">'+esc(w.abil)+'</span>':'')+'</td><td>'+esc(w.range)+'</td><td>'+esc(w.A)+'</td><td>'+esc(w.skill)+'</td><td>'+esc(w.S)+'</td><td>'+esc(w.AP)+'</td><td>'+esc(w.D)+'</td></tr>').join('')+'</tbody></table></div>'; };
   const base = (u.profiles&&u.profiles[0]&&u.profiles[0].Base) ? ' · '+esc(u.profiles[0].Base)+' base' : '';
-  return '<details class="unit" data-i="'+idx+'"><summary><div class="uhead"><h3>'+esc(u.name)+'</h3><span class="pts">'+esc(u.pts||'')+(u.pts?' pts':'')+'</span></div>'+prof+'</summary><div class="ubody">'+
+  const src = u.stub ? '<div class="note">No saved datasheet for this unit yet. Import a New Recruit HTML or Yellowscribe roster that includes it and the stats, weapons and abilities fill in here.</div>'
+    : u.from ? '<div class="small muted">Datasheet borrowed from "'+esc(u.from)+'".'+((u.weapons||[]).some(w=>w.off)?' Dimmed weapons are on that sheet but are not named in this list.':'')+'</div>' : '';
+  return '<details class="unit" data-i="'+idx+'"><summary><div class="uhead"><h3>'+esc(u.name)+'</h3><span class="pts">'+esc(u.pts||'')+(u.pts?' pts':'')+'</span></div>'+prof+(u.stub?'<span class="small muted">No datasheet yet</span>':'')+'</summary><div class="ubody">'+
     ((u.loadout||[]).length?'<div class="small muted">'+u.loadout.map(esc).join('<br>')+base+'</div>':'')+
-    wt('ranged')+wt('melee')+
-    '<div><div class="label">Abilities</div>'+(u.abilities||[]).map(a=>'<div class="abil"><div class="an">'+esc(a.name)+'</div>'+safeHTML(a.html)+'</div>').join('')+'</div>'+
+    src+wt('ranged')+wt('melee')+
+    ((u.abilities||[]).length?'<div><div class="label">Abilities</div>'+u.abilities.map(a=>'<div class="abil"><div class="an">'+esc(a.name)+'</div>'+safeHTML(a.html)+'</div>').join('')+'</div>':'')+
     '<div class="kw">'+(u.factionKeywords||[]).map(k=>'<span class="f">'+esc(k)+'</span>').join('')+(u.keywords||[]).map(k=>'<span>'+esc(k)+'</span>').join('')+'</div>'+
     '<div><button class="btn sm" data-askunit="'+idx+'">Ask Claude about this unit</button></div>'+
   '</div></details>';
 }
 function renderSheets(){
   const l = active(), out=$('#sheets-out'), pick=$('#list-pick');
-  pick.hidden = lists.length<2; $('#list-del').hidden = !l; $('#unit-q').hidden = !l;
+  $('#list-row').hidden = !l; pick.hidden = lists.length<2; $('#list-del').hidden = !l; $('#unit-q').hidden = !l;
   pick.innerHTML = lists.map(x=>'<option value="'+esc(x.id)+'"'+(l&&x.id===l.id?' selected':'')+'>'+esc(x.name)+'</option>').join('');
-  $('#subline').textContent = l ? l.name+(l.faction?' · '+l.faction:'') : '11th edition quick reference';
+  $('#subline').textContent = l ? [l.name, l.faction, l.detachment].filter(Boolean).join(' · ') : '11th edition quick reference';
   if(!l){
-    out.innerHTML = '<div class="empty"><h3>'+(listsLoaded?'No datasheets yet':'Loading your datasheets…')+'</h3><p class="muted">Your units appear here with stats, weapons and abilities. Use <strong>Import roster</strong> with an HTML export from New Recruit (Share → Pretty print / HTML).</p></div>';
+    if(listsLoaded && !impAuto){ impAuto=true; $('#imp').open=true; }
+    out.innerHTML = '<div class="empty"><h3>'+(listsLoaded?'No datasheets yet':'Loading your datasheets…')+'</h3><p class="muted">Your units appear here with stats, weapons and abilities. Use <strong>Import a list</strong> with an HTML export from New Recruit (Share → Pretty print / HTML), a Yellowscribe code, or a text list.</p></div>';
     renderAskChips(); renderCalcPick(); renderGame(); return;
   }
   const q = $('#unit-q').value.trim().toLowerCase();
@@ -606,34 +581,87 @@ $('#list-pick').addEventListener('change', e => { activeId=e.target.value; store
 $('#sheets-out').addEventListener('click', e => { const b=e.target.closest('[data-askunit]'); if(!b) return; const u=active().units[+b.dataset.askunit]; go('ask'); const box=$('#ask-box'); box.value='About my '+u.name+': '; box.focus(); });
 function sheetMsg(text, err){ $('#sheet-msg').innerHTML = text ? '<div class="note'+(err?' err':'')+'">'+esc(text)+'</div>' : ''; }
 
-$('#file-in').addEventListener('change', async e => {
-  const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  let parsed; try{ parsed = parseRoster(await f.text(), f.name); }catch(err){ parsed={units:[]}; }
-  if(!parsed.units.length){ sheetMsg('No datasheets found in "'+f.name+'". Export the roster from New Recruit as HTML with datasheets shown, then import that file.', true); return; }
+/* ───────────── Importing ───────────── */
+const impMsg = t => { $('#imp-msg').textContent = t||''; };
+async function addList(parsed, note){
   const id = (parsed.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'list')+'-'+Date.now().toString(36);
   const data = {...parsed, importedAt:new Date().toISOString()};
-  lists = lists.filter(l=>l.id!==id).concat([{id, ...data}]); activeId=id; store.set('slate.active',id); renderSheets();
-  if(!db){ sheetMsg('Imported '+parsed.units.length+' units for this visit. Saving needs you to be signed in on claude.ai.', true); return; }
-  try{ await db.collection('lists').doc(id).set(data); sheetMsg('Imported and saved '+parsed.units.length+' units from "'+parsed.name+'".'); }
-  catch(err){ sheetMsg(err && err.code==='quota_exceeded' ? 'Imported for this visit, but storage is full. Delete an old list and import again to save it.' : 'Imported for this visit, but it could not be saved. Only the owner of this page can save lists.', true); }
+  setLists(rawLists.filter(l=>l.id!==id).concat([{id, ...data, _local:true}])); activeId=id; store.set('slate.active',id); renderSheets();
+  const n=data.units.length, what=n+' unit'+(n===1?'':'s')+' from "'+parsed.name+'"';
+  let msg, err=false;
+  if(!db){
+    if(localLists.save()) msg='Imported '+what+' and saved them in this browser.';
+    else { msg='Imported '+what+' for this visit only. This browser would not store them.'; err=true; }
+  } else {
+    try{ await db.collection('lists').doc(id).set(data); msg='Imported and saved '+what+'.'; }
+    catch(e){ err=true; msg = e && e.code==='quota_exceeded' ? 'Imported '+what+' for this visit, but storage is full. Delete an old list and import again to save it.' : 'Imported '+what+' for this visit, but it could not be saved. Only the owner of this page can save lists.'; }
+  }
+  sheetMsg(msg+(note?' '+note:''), err);
+}
+/* Takes whatever was chosen or pasted, works out what it is, and imports it. True when a list was added. */
+async function importAny(text, fileName){
+  const fn=String(fileName||''), kind=detectImport(text);
+  if(/\.rosz?$/i.test(fn) || /^\s*(<\?xml|<roster\b)/i.test(text) || /^PK\u0003\u0004/.test(text)){ sheetMsg('That is a BattleScribe roster file, which this page cannot read. Upload it to Yellowscribe and paste the code it gives you, or export the roster from New Recruit as HTML.', true); return false; }
+  if(!kind){ impMsg('Choose a file or paste something first.'); return false; }
+  if(kind==='ys-code'){ await ysFetch(ysCode(text)); return false; }
+  let parsed, note='';
+  try{
+    if(kind==='html'){
+      parsed=parseRoster(text, fn);
+      if(!parsed.units.length) throw new Error('No datasheets found'+(fn?' in "'+fn+'"':'')+'. Export the roster from New Recruit as HTML with datasheets shown, then import that file.');
+    } else if(kind==='ys-json'){
+      parsed=parseYellowscribe(text, fn); note='Yellowscribe data has no points values or army-wide rules.';
+    } else {
+      parsed=parseTextList(text, fn);
+      if(!parsed.units.length) throw new Error('No units found'+(fn?' in "'+fn+'"':'')+'. Each unit needs its points on the same line, like "Legionaries (90 pts)".');
+      const lib=buildLibrary(rawLists), n=parsed.units.length, miss=parsed.units.filter(u=>!findInLibrary(lib,u.name)).length;
+      note = !miss ? 'Every unit matched a saved datasheet.'
+        : miss===n ? 'None of these units has a saved datasheet yet, so they show names, points and wargear only. Import a New Recruit HTML or Yellowscribe roster that includes them to fill in the rest.'
+        : (n-miss)+' matched a saved datasheet. '+miss+' ha'+(miss===1?'s':'ve')+' none yet and show'+(miss===1?'s':'')+' name, points and wargear only.';
+    }
+  }catch(err){ sheetMsg((err && err.message) || 'That could not be imported.', true); return false; }
+  await addList(parsed, note);
+  $('#imp-text').value=''; $('#imp-ys').hidden=true; impMsg(''); $('#imp').open=false;
+  return true;
+}
+/* A Yellowscribe code points at roster data on yellowscribe.xyz. Its server sends no cross-origin header and
+   claude.ai blocks outside requests, so a browser page is normally refused. Try anyway, then fall back to
+   having the person open the data in a tab and paste it. */
+async function ysFetch(code){
+  const url=ysUrl(code), box=$('#imp-ys'); let text='';
+  impMsg('Asking Yellowscribe for '+code+'…'); $('#imp-go').disabled=true;
+  try{ const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),6000); const r=await fetch(url,{signal:ctl.signal, credentials:'omit'}); text=await r.text(); clearTimeout(t); }catch(e){}
+  impMsg(''); $('#imp-go').disabled=false;
+  if(text && detectImport(text)==='ys-json'){ await importAny(text,''); return; }
+  box.innerHTML='<strong>One more step for Yellowscribe code '+esc(code)+'.</strong> Yellowscribe only hands a roster to a browser tab of its own, so this page cannot fetch it for you.'+
+    '<ol><li><a href="'+esc(url)+'" target="_blank" rel="noopener">Open the roster data</a> in a new tab.</li><li>Select all of it and copy.</li><li>Come back, paste it into the box above, and tap Import.</li></ol>'+
+    'A code stops working ten minutes after Yellowscribe makes it.';
+  box.hidden=false; const ta=$('#imp-text'); ta.value=''; ta.focus();
+}
+$('#file-in').addEventListener('change', async e => {
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  let text=''; try{ text=await f.text(); }catch(err){ sheetMsg('"'+f.name+'" could not be read.', true); return; }
+  await importAny(text, f.name);
 });
+$('#imp-go').addEventListener('click', () => importAny($('#imp-text').value, ''));
 let delArmed=false;
 $('#list-del').addEventListener('click', async () => {
   const l=active(); if(!l) return; const b=$('#list-del');
   if(!delArmed){ delArmed=true; b.textContent='Tap again to delete "'+l.name+'"'; setTimeout(()=>{delArmed=false;b.textContent='Delete list';},3500); return; }
   delArmed=false; b.textContent='Delete list';
-  lists=lists.filter(x=>x.id!==l.id); renderSheets();
+  setLists(rawLists.filter(x=>x.id!==l.id)); renderSheets();
   if(db){ try{ await db.collection('lists').doc(l.id).delete(); toast('List deleted'); }catch(e){ toast('Could not delete the saved copy'); } }
+  else { localLists.save(); toast('List deleted'); }
 });
 
 /* ───────────── Ask Claude ───────────── */
 let sample=null, turns=[], askCtl=null;
 function listText(l){
-  const gloss=new Map(); const lines=['ARMY LIST: '+l.name+(l.faction?' ('+l.faction+')':'')];
+  const gloss=new Map(); const lines=['ARMY LIST: '+l.name+(l.faction?' ('+l.faction+')':'')+(l.detachment?', detachment: '+l.detachment:'')];
   for(const u of l.units){
     const p=(u.profiles||[]).map(p=>ORDER.filter(k=>p[k]).map(k=>k+' '+p[k]).join(', ')).join(' | ');
-    lines.push('\nUNIT: '+u.name+(u.pts?' ('+u.pts+' pts)':'')+'\n  Profile: '+p+(u.loadout.length?'\n  Models: '+u.loadout.join('; '):''));
-    for(const w of u.weapons) lines.push('  '+(w.kind==='melee'?'Melee':'Ranged')+': '+w.name+(w.abil?' ['+w.abil+']':'')+' — Range '+w.range+', A '+w.A+', '+(w.kind==='melee'?'WS ':'BS ')+w.skill+', S '+w.S+', AP '+w.AP+', D '+w.D);
+    lines.push('\nUNIT: '+u.name+(u.pts?' ('+u.pts+' pts)':'')+'\n  Profile: '+(p||'not available (no datasheet has been imported for this unit)')+(u.loadout.length?'\n  Models: '+u.loadout.join('; '):''));
+    for(const w of u.weapons) lines.push('  '+(w.kind==='melee'?'Melee':'Ranged')+': '+w.name+(w.abil?' ['+w.abil+']':'')+' — Range '+w.range+', A '+w.A+', '+(w.kind==='melee'?'WS ':'BS ')+w.skill+', S '+w.S+', AP '+w.AP+', D '+w.D+(w.off?' (on the saved datasheet, but not named in this list)':''));
     lines.push('  Keywords: '+u.factionKeywords.concat(u.keywords).join(', '));
     const names=[];
     for(const a of u.abilities){ const t=textOf(a.html); const key=a.name+'|'+t; if(!gloss.has(key)) gloss.set(key,{name:a.name,t,n:0}); const g=gloss.get(key); g.n++; names.push(a.name); }
@@ -715,14 +743,15 @@ let delStratArmed='';
 $('#strats-out').addEventListener('click', async e => { const b=e.target.closest('[data-delstrat]'); if(!b) return; const id=b.dataset.delstrat;
   if(delStratArmed!==id){ delStratArmed=id; b.textContent='Tap again to remove'; setTimeout(()=>{ if(delStratArmed===id){ delStratArmed=''; b.textContent='Remove'; } },3500); return; }
   delStratArmed=''; fstrats=fstrats.filter(s=>s.id!==id); renderStrats(); renderGame();
-  if(db){ try{ await db.collection('strats').doc(id).delete(); }catch(err){ toast('Could not remove the saved copy'); } } });
+  if(db){ try{ await db.collection('strats').doc(id).delete(); }catch(err){ toast('Could not remove the saved copy'); } }
+  else store.set('slate.strats', JSON.stringify(fstrats)); });
 $('#sa-save').addEventListener('click', async () => {
   const name=$('#sa-name').value.trim(), effect=$('#sa-effect').value.trim(); const msg=$('#sa-msg');
   if(!name||!effect){ msg.textContent='Give it a name and describe what it does.'; return; }
   const ph=+$('#sa-phase').value; const data={name, cp:String($('#sa-cp').value||'1'), source:$('#sa-src').value.trim()||'Custom', turn:$('#sa-turn').value, phases:ph<0?[]:[ph], effect, order:Date.now()};
   const id=(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'strat')+'-'+Date.now().toString(36);
   fstrats=[{id, ...data}].concat(fstrats); renderStrats(); renderGame(); $('#sa-name').value=''; $('#sa-effect').value='';
-  if(!db){ msg.textContent='Added for this visit. Sign in on claude.ai to save it.'; return; }
+  if(!db){ msg.textContent = store.set('slate.strats', JSON.stringify(fstrats)) ? 'Saved in this browser.' : 'Added for this visit only.'; return; }
   try{ await db.collection('strats').doc(id).set(data); msg.textContent='Saved.'; }catch(err){ msg.textContent='Added for this visit, but it could not be saved.'; }
 });
 function stratsText(){ return fstrats.map(s=>'- '+s.name+' ('+s.cp+'CP, '+(s.source||'Custom')+', '+TURN_LABEL[s.turn]+', '+(s.phases.length?s.phases.map(p=>PHASES[p]).join('/'):'any')+' phase)'+(s.when?' WHEN: '+s.when:'')+(s.target?' TARGET: '+s.target:'')+' EFFECT: '+s.effect+(s.restrict?' RESTRICTIONS: '+s.restrict:'')).join('\n'); }
@@ -805,7 +834,7 @@ function calc(){
 $$('#v-game .calc input, #v-game .checks input, #c-rh, #c-rw, #c-hm, #c-wm').forEach(el=>el.addEventListener('input',calc));
 function renderCalcPick(){
   const l=active(); $('#c-pick-wrap').hidden=!l; if(!l) return;
-  $('#c-pick').innerHTML='<option value="">Choose a weapon…</option>'+l.units.map((u,ui)=>'<optgroup label="'+esc(u.name)+'">'+u.weapons.map((w,wi)=>'<option value="'+ui+':'+wi+'">'+esc(w.name+(w.kind==='melee'?' (melee)':''))+'</option>').join('')+'</optgroup>').join('');
+  $('#c-pick').innerHTML='<option value="">Choose a weapon…</option>'+l.units.map((u,ui)=>!u.weapons.length?'':'<optgroup label="'+esc(u.name)+'">'+u.weapons.map((w,wi)=>'<option value="'+ui+':'+wi+'">'+esc(w.name+(w.kind==='melee'?' (melee)':''))+'</option>').join('')+'</optgroup>').join('');
 }
 $('#c-pick').addEventListener('change', e => {
   if(!e.target.value) return; const [ui,wi]=e.target.value.split(':').map(Number); const w=active().units[ui].weapons[wi]; const ab=(w.abil||'').toLowerCase(); let m;
@@ -832,16 +861,15 @@ try{ const g=JSON.parse(store.get('slate.game')||'null'); if(g && g.vp && g.cp) 
 renderSheets(); renderChat();
 (async () => {
   const c = window.claude;
-  if(!c || !c.use){ listsLoaded=true; renderSheets(); $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; return; }
+  if(!c || !c.use){ useLocal(); $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; return; }
   c.use('sample').then(s => { sample=s; if(!s){ $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; } });
   db = await c.use('db');
-  if(!db){ listsLoaded=true; renderSheets(); sheetMsg('Saved datasheets are unavailable in this view. Sign in on claude.ai to load them.', true); return; }
+  if(!db){ useLocal(); if(!lists.length) sheetMsg('Your saved datasheets are unavailable in this view. Sign in on claude.ai to load them.', true); return; }
   const slow=setTimeout(()=>{ if(!listsLoaded) sheetMsg('Still trying to reach your saved datasheets…'); },10000);
   db.collection('lists').onSnapshot(snap => {
     if(!snap.metadata.fromCache || snap.size){ clearTimeout(slow); if(!listsLoaded) sheetMsg(''); listsLoaded=true; }
-    const unsaved = lists.filter(l=>!snap.docs.some(d=>d.id===l.id) && l._local);
-    lists = snap.docs.map(d=>({id:d.id, ...d.data()})).filter(l=>Array.isArray(l.units)).map(l=>({...l, units:l.units.map(u=>({profiles:[],loadout:[],weapons:[],keywords:[],factionKeywords:[],abilities:[],...u})), rules:l.rules||[]})).concat(unsaved);
-    lists.sort((a,b)=>String(b.importedAt||'').localeCompare(String(a.importedAt||'')));
+    const unsaved = rawLists.filter(l=>l._local && !snap.docs.some(d=>d.id===l.id));
+    setLists(snap.docs.map(d=>({id:d.id, ...d.data()})).concat(unsaved));
     renderSheets();
   }, err => { clearTimeout(slow); listsLoaded=true; renderSheets(); sheetMsg('Saved datasheets could not be loaded. You can still import a roster for this visit.', true); });
   db.collection('strats').onSnapshot(snap => {
@@ -852,5 +880,7 @@ renderSheets(); renderChat();
   try{ const g=await db.doc('game/current').get(); if(g.exists && !hist.length){ const d=g.data(); if(d && d.vp && d.cp){ game=JSON.parse(JSON.stringify(d)); renderGame(); } } }catch(e){}
 })();
 </script>
+<!-- Puts back what was typed into a field when claude.ai reloads the page for a new version. The victory point boxes save themselves, so they are left out. -->
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input:not(#vp input),textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
