@@ -65,6 +65,19 @@ name against datasheets already imported from HTML or Yellowscribe:
 
 BattleScribe roster files (`.ros`, `.rosz`) are not read directly. Upload them to Yellowscribe, or export HTML from New Recruit.
 
+## Stratagems
+
+The core stratagems are built in. Detachment stratagems are not: a roster lists units, so no import carries
+them. Add yours one at a time on the **Strats** tab with **Add a stratagem**.
+
+Each copy of the page keeps its own stratagems (see "Where data is kept"). To carry them from one copy to
+another, for example from claude.ai to this site or from a laptop to a phone:
+
+1. On the page that has them, open **Strats**, then **Copy stratagems to another copy of this page**, and press **Copy my stratagems**.
+2. On the other page, open the same panel, paste, and press **Add these stratagems**.
+
+Pasting the same set twice updates the stratagems instead of duplicating them.
+
 ## Asking Claude
 
 - **On claude.ai** the Ask tab uses the signed-in viewer's Claude session. No key is involved.

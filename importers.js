@@ -246,16 +246,49 @@ function resolveLists(rawLists){
   return rawLists.map(l => l.source === 'text' ? {...l, units: (l.units||[]).map(u => resolveUnit(u, lib))} : l);
 }
 
+/* ───────────── Stratagems copied from another copy of the page ─────────────
+   Rosters carry no stratagems. The page's own saved stratagems travel as a small JSON pack: stratPack
+   writes it, parseStratPack reads it back and tidies every field, since the text arrives by paste. */
+const STRAT_FIELDS = ['id','name','cp','source','turn','phases','when','target','effect','restrict','order'];
+function stratPack(strats){
+  return JSON.stringify({battleSlateStratagems: 1, strats: (strats||[]).map(s => { const o = {}; for(const k of STRAT_FIELDS){ if(s[k] != null && s[k] !== '') o[k] = s[k]; } return o; })});
+}
+const isStratPack = data => !!data && typeof data === 'object' && !Array.isArray(data) && 'battleSlateStratagems' in data && Array.isArray(data.strats);
+function parseStratPack(input){
+  const WRONG = 'That is not a copied set of stratagems. Use "Copy my stratagems" on the other page and paste all of it here.';
+  let data = input;
+  if(typeof data === 'string'){ try{ data = JSON.parse(data.trim()); }catch(e){ throw new Error(WRONG); } }
+  if(!isStratPack(data)) throw new Error(WRONG);
+  const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g,' ').trim().slice(0, max);
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0, 60);
+  const out = [];
+  data.strats.forEach((s, i) => {
+    if(!s || typeof s !== 'object') return;
+    const name = str(s.name, 80), effect = str(s.effect, 1500);
+    if(!name || !effect) return;
+    const source = str(s.source, 60) || 'Custom';
+    const o = {id: slug(str(s.id, 60)) || slug(source+'-'+name) || 'stratagem-'+i, name, cp: str(s.cp == null ? '1' : s.cp, 4) || '1', source,
+      turn: ['you','opp','any'].includes(s.turn) ? s.turn : 'any',
+      phases: Array.isArray(s.phases) ? [...new Set(s.phases.map(Number).filter(p => Number.isInteger(p) && p >= 0 && p <= 4))] : [],
+      effect, order: Number.isFinite(+s.order) ? +s.order : i};
+    for(const k of ['when','target','restrict']){ const v = str(s[k], 600); if(v) o[k] = v; }
+    out.push(o);
+  });
+  if(!out.length) throw new Error('There are no stratagems in that.');
+  return out;
+}
+
 /* ───────────── What did the user give us? ───────────── */
 function detectImport(text){
   const t = String(text||'').trim();
   if(!t) return '';
   if(ysCode(t)) return 'ys-code';
+  if(t[0] === '{'){ try{ if(isStratPack(JSON.parse(t))) return 'strats'; }catch(e){} }
   if(t[0] === '{' || t[0] === '[') return 'ys-json';
   if(/<(!doctype|html|head|body|div|table)\b/i.test(t.slice(0, 4000))) return 'html';
   return 'text';
 }
 
 if(typeof module !== 'undefined' && module.exports){
-  module.exports = {parseRoster, parseYellowscribe, parseTextList, resolveUnit, resolveLists, buildLibrary, detectImport, ysCode, ysUrl, normName, weaponBase};
+  module.exports = {parseRoster, parseYellowscribe, parseTextList, resolveUnit, resolveLists, buildLibrary, detectImport, ysCode, ysUrl, normName, weaponBase, stratPack, parseStratPack};
 }

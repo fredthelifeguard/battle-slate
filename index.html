@@ -210,6 +210,16 @@ table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;bo
         <div class="wide row"><button class="btn primary" id="sa-save">Save stratagem</button><span class="small muted" id="sa-msg"></span></div>
       </div>
     </details>
+    <details class="panel" id="st-move">
+      <summary>Copy stratagems to another copy of this page</summary>
+      <div class="stack" style="margin-top:10px">
+        <p class="small muted">A roster lists units, not stratagems, so none arrive when you import a list. To carry the stratagems saved here to this page on another device or site, copy them here and paste them there.</p>
+        <div class="row"><button class="btn" id="st-copy">Copy my stratagems</button><span class="small muted" id="st-copy-msg"></span></div>
+        <textarea id="st-out" readonly hidden aria-label="Your stratagems, to copy"></textarea>
+        <label class="fld"><span class="label">Paste copied stratagems</span><textarea id="st-paste" spellcheck="false" autocapitalize="off"></textarea></label>
+        <div class="row"><button class="btn primary" id="st-take">Add these stratagems</button><span class="small muted" id="st-paste-msg"></span></div>
+      </div>
+    </details>
     <p class="small muted">A unit can be the target of only one stratagem per phase, each stratagem can be used once per phase, and battle-shocked units cannot be targeted by your own stratagems [15.01]. Detachment stratagems here are summaries, so check your codex for exact wording.</p>
   </section>
 
@@ -239,7 +249,7 @@ table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;bo
           <textarea id="imp-text" spellcheck="false" autocapitalize="off" placeholder="A text list, a Yellowscribe code or link, or the roster data Yellowscribe shows for a code"></textarea></label>
         <div id="imp-ys" class="note" hidden></div>
         <div class="row"><button class="btn primary" id="imp-go">Import</button><span class="small muted" id="imp-msg"></span></div>
-        <p class="small muted">HTML and Yellowscribe imports carry full datasheets. A text list has names, points and wargear only, so each unit borrows its datasheet from a roster you imported earlier.</p>
+        <p class="small muted">HTML and Yellowscribe imports carry full datasheets. A text list has names, points and wargear only, so each unit borrows its datasheet from a roster you imported earlier. No roster carries stratagems: add or paste those on the Strats tab.</p>
       </div>
     </details>
     <div id="sheet-msg"></div>
@@ -347,7 +357,7 @@ table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;bo
 
 <!-- Raise the number after ?v= whenever importers.js changes. Browsers keep a script for a while, and a
      reload does not refetch it, so without a new address people would run the old importers with the new page. -->
-<script src="importers.js?v=4"></script>
+<script src="importers.js?v=5"></script>
 <script>
 "use strict";
 const $ = (s, r=document) => r.querySelector(s);
@@ -619,13 +629,17 @@ async function importAny(text, fileName){
   if(/\.rosz?$/i.test(fn) || /^\s*(<\?xml|<roster\b)/i.test(text) || /^PK\u0003\u0004/.test(text)){ sheetMsg('That is a BattleScribe roster file, which this page cannot read. Upload it to Yellowscribe and paste the code it gives you, or export the roster from New Recruit as HTML.', true); return false; }
   if(!kind){ impMsg('Choose a file or paste something first.'); return false; }
   if(kind==='ys-code'){ await ysFetch(ysCode(text)); return false; }
+  if(kind==='strats'){   // a set of stratagems copied from another copy of this page, not a list
+    try{ sheetMsg(await addStrats(parseStratPack(text))+' They are on the Strats tab.'); }catch(err){ sheetMsg(err.message, true); return false; }
+    $('#imp-text').value=''; $('#imp-ys').hidden=true; impMsg(''); return false;
+  }
   let parsed, note='';
   try{
     if(kind==='html'){
       parsed=parseRoster(text, fn);
       if(!parsed.units.length) throw new Error('No datasheets found'+(fn?' in "'+fn+'"':'')+'. Export the roster from New Recruit as HTML with datasheets shown, then import that file.');
     } else if(kind==='ys-json'){
-      parsed=parseYellowscribe(text, fn); note='Yellowscribe data has no points values or army-wide rules.';
+      parsed=parseYellowscribe(text, fn); note='Yellowscribe data has no points values, army-wide rules or stratagems.';
     } else {
       parsed=parseTextList(text, fn);
       if(!parsed.units.length) throw new Error('No units found'+(fn?' in "'+fn+'"':'')+'. Each unit needs its points on the same line, like "Legionaries (90 pts)".');
@@ -860,6 +874,33 @@ $('#sa-save').addEventListener('click', async () => {
   fstrats=[{id, ...data}].concat(fstrats); renderStrats(); renderGame(); $('#sa-name').value=''; $('#sa-effect').value='';
   if(!db){ msg.textContent = store.set('slate.strats', JSON.stringify(fstrats)) ? 'Saved in this browser.' : 'Added for this visit only.'; return; }
   try{ await db.collection('strats').doc(id).set(data); msg.textContent='Saved.'; }catch(err){ msg.textContent='Added for this visit, but it could not be saved.'; }
+});
+/* Moving saved stratagems between copies of this page (the claude.ai artifact and a standalone site keep
+   separate storage). parseStratPack and stratPack are in importers.js. */
+async function addStrats(list){
+  let failed=0;
+  for(const s of list){
+    const {id, ...data} = s;
+    fstrats = fstrats.filter(x=>x.id!==id).concat([{id, ...data}]);
+    if(db){ try{ await db.collection('strats').doc(id).set(data); }catch(e){ failed++; } }
+  }
+  fstrats.sort((a,b)=>(a.order||0)-(b.order||0));
+  if(!db && !store.set('slate.strats', JSON.stringify(fstrats))) failed = list.length;
+  renderStrats(); renderGame();
+  const n=list.length, what=n+' stratagem'+(n===1?'':'s');
+  return failed ? 'Added '+what+' for this visit, but '+(failed===n?'they':failed+' of them')+' could not be saved.' : 'Added and saved '+what+'.';
+}
+$('#st-copy').addEventListener('click', async () => {
+  const msg=$('#st-copy-msg'), out=$('#st-out');
+  if(!fstrats.length){ msg.textContent='There are no saved stratagems here yet. The core stratagems are already on every copy of the page.'; return; }
+  const text=stratPack(fstrats), n=fstrats.length;
+  try{ await navigator.clipboard.writeText(text); out.hidden=true; msg.textContent='Copied '+n+' stratagem'+(n===1?'':'s')+'. Paste them into this panel on the other page.'; }
+  catch(e){ out.value=text; out.hidden=false; out.focus(); out.select(); msg.textContent='Copy everything in the box below, then paste it into this panel on the other page.'; }
+});
+$('#st-take').addEventListener('click', async () => {
+  const msg=$('#st-paste-msg'); let list;
+  try{ list=parseStratPack($('#st-paste').value); }catch(e){ msg.textContent=e.message; return; }
+  msg.textContent=await addStrats(list); $('#st-paste').value='';
 });
 function stratsText(){ return fstrats.map(s=>'- '+s.name+' ('+s.cp+'CP, '+(s.source||'Custom')+', '+TURN_LABEL[s.turn]+', '+(s.phases.length?s.phases.map(p=>PHASES[p]).join('/'):'any')+' phase)'+(s.when?' WHEN: '+s.when:'')+(s.target?' TARGET: '+s.target:'')+' EFFECT: '+s.effect+(s.restrict?' RESTRICTIONS: '+s.restrict:'')).join('\n'); }
 renderStrats();

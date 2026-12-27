@@ -119,6 +119,25 @@ try {
   eq('fill: singular and plural names match', !!findInLibrary(buildLibrary([saved]), 'Legionarie'), true);
   eq('fill: text lists never supply datasheets', buildLibrary([text]).size, 0);
   eq('fill: weapon profile names reduce to the wargear name', [weaponBase('➤ Plasma pistol - supercharge'), weaponBase('Daemon hammer (melee)')], ['plasma pistol', 'daemon hammer']);
+
+  // ── Stratagems copied between copies of the page ──
+  const saved2 = [
+    {id: 'night-raid', name: 'Night Raid', cp: '1', source: 'Example Detachment', turn: 'opp', phases: [1, 3], when: 'End of a move.', target: 'One unit.', effect: 'It can move 6".', restrict: 'Once per battle.', order: 2},
+    {id: 'custom-k3x', name: 'Hold Fast', cp: '2', source: 'Custom', turn: 'you', phases: [], effect: 'The unit is not battle-shocked.', order: 5}
+  ];
+  const pack = stratPack(saved2);
+  eq('stratagems: a copied set is recognised', detectImport(pack), 'strats');
+  eq('stratagems: Yellowscribe data is not mistaken for one', detectImport(FIX.yellowscribe), 'ys-json');
+  const byKey = o => Object.fromEntries(Object.entries(o).sort());   // field order does not matter
+  eq('stratagems: copy then paste gives the same stratagems back', parseStratPack(pack).map(byKey), saved2.map(byKey));
+  eq('stratagems: untidy fields are tidied', parseStratPack({battleSlateStratagems: 1, strats: [
+    {name: '  Wild  One ', cp: 3, turn: 'sideways', phases: ['2', 9, 2, 'x'], effect: 'Does\n a thing.', source: '', extra: 'dropped', order: 'soon'},
+    {name: 'No effect'}, null, 'text']}),
+    [{id: 'custom-wild-one', name: 'Wild One', cp: '3', source: 'Custom', turn: 'any', phases: [2], effect: 'Does a thing.', order: 0}]);
+  eq('stratagems: ids are made safe', parseStratPack({battleSlateStratagems: 1, strats: [{id: '../Bad ID!', name: 'A', effect: 'B'}]})[0].id, 'bad-id');
+  throws('stratagems: some other JSON', () => parseStratPack('{"hello": 1}'), /not a copied set/i);
+  throws('stratagems: not JSON at all', () => parseStratPack('Night Raid 1CP'), /not a copied set/i);
+  throws('stratagems: an empty set', () => parseStratPack({battleSlateStratagems: 1, strats: []}), /no stratagems/i);
 } catch(e) {
   fail++; lines.push('<span class="bad">CRASH</span> ' + (e && e.stack || e));
 }
