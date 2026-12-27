@@ -69,7 +69,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.danger{color:var(--danger)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.sm{min-height:34px;padding:0 10px;font-size:.9rem}
-input[type=text],input[type=search],input[type=number],select,textarea{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);width:100%}
+input[type=text],input[type=search],input[type=number],input[type=password],select,textarea{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);width:100%}
 textarea{resize:vertical;min-height:76px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .row > .grow{flex:1 1 180px;min-width:0}
@@ -250,6 +250,14 @@ table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;bo
   <!-- ASK -->
   <section id="v-ask" class="stack" hidden>
     <div id="ask-unavailable" class="note" hidden>Ask Claude isn't available in this view. Open the page on claude.ai while signed in to use it.</div>
+    <div id="ask-key" class="panel stack" hidden>
+      <h3>Ask Claude with your own API key</h3>
+      <p class="small muted">Away from claude.ai, this tab needs a Claude API key. Questions are billed to that key's Claude Console account, usually a few cents each.</p>
+      <label class="fld"><span class="label">Claude API key</span><input type="password" id="ask-key-in" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="sk-ant-…"></label>
+      <div class="row"><button class="btn primary" id="ask-key-save">Save key</button><a class="small" href="https://platform.claude.com/docs/en/get-api-key" target="_blank" rel="noopener">How to get a key</a></div>
+      <div class="small muted" id="ask-key-msg"></div>
+      <p class="small muted">The key is stored in this browser only and is sent only to Anthropic's API. Anyone who uses this browser can use it, so make a key just for this page, in its own workspace with a spend limit, and remove it on a shared device.</p>
+    </div>
     <div id="ask-ui" class="stack">
       <div class="chat" id="chat"></div>
       <div class="chips wrapc" id="ask-chips"></div>
@@ -259,6 +267,11 @@ table.vp tfoot td{font-family:var(--display);font-weight:700;font-size:1.3rem;bo
         <button class="btn" id="ask-stop" hidden>Stop</button>
         <button class="btn quiet" id="ask-new">New chat</button>
         <label class="row small" style="gap:6px"><input type="checkbox" id="ask-ctx" checked> <span id="ask-ctx-label">Include my datasheets</span></label>
+      </div>
+      <div class="row" id="ask-own" hidden>
+        <label class="row small" style="gap:6px" for="ask-model">Model <select id="ask-model" style="width:auto;min-height:34px;padding:4px 8px"></select></label>
+        <button class="btn sm quiet danger" id="ask-key-clear">Remove my API key</button>
+        <span class="small muted" id="ask-usage"></span>
       </div>
       <div id="ask-note" class="small muted">Claude answers from the rules summary on this page plus your imported datasheets. It can be wrong on edge cases, so check the cited section before a game-deciding ruling.</div>
     </div>
@@ -352,7 +365,7 @@ function md(src){
   return out;
 }
 let toastT; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2600); }
-const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } } };
+const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }, del(k){ try{ localStorage.removeItem(k); }catch(e){} } };
 
 /* ───────────── Rules data (11th edition core rules, condensed) ───────────── */
 const RULES = [
@@ -709,13 +722,105 @@ async function ask(){
     const code=e&&e.code;
     if(e && e.text && code!=='refused'){ turns.push({role:'assistant',content:e.text}); bubble.innerHTML=md(e.text); } else { bubble.remove(); if(code!=='cancelled'||!(e&&e.text)){ turns.pop(); box.value=q; } }
     if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){ $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; $('#ask-unavailable').textContent='Ask Claude is turned off for this page. Allow it from the page\'s Permissions menu and reload to use it.'; }
-    else if(code!=='cancelled') $('#ask-note').textContent = ASK_ERR[code] || 'Something interrupted the answer. Ask again.';
+    else if(code!=='cancelled') $('#ask-note').textContent = (e && e.note) || ASK_ERR[code] || 'Something interrupted the answer. Ask again.';
   }finally{ askCtl=null; $('#ask-send').disabled=false; $('#ask-stop').hidden=true; }
 }
 $('#ask-send').addEventListener('click', ask);
 $('#ask-box').addEventListener('keydown', e => { if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); ask(); } });
 $('#ask-stop').addEventListener('click', () => askCtl && askCtl.abort());
 $('#ask-new').addEventListener('click', () => { if(askCtl) askCtl.abort(); turns=[]; renderChat(); $('#ask-note').textContent=''; });
+
+/* ───────────── Ask Claude with your own API key (when the page is not on claude.ai) ─────────────
+   On claude.ai the page asks Claude through the viewer's own session (the sample capability above).
+   Anywhere else there is no session, so the page calls the Claude API from the browser with a key the
+   person pastes in. The key lives in this browser's storage and is sent nowhere but Anthropic's API. */
+const SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.25.0/+esm';
+const ASK_MODELS = [['claude-opus-5-6','Opus 5.6 (most accurate)'],['claude-sonnet-5-6','Sonnet 5.6 (about half the cost)'],['claude-haiku-5-5','Haiku 5.5 (fastest, under a cent)']];
+// If one of these declines a question on policy grounds, the API can hand it to another model in the same call.
+const FALLBACK_MODELS = ['claude-opus-5-6','claude-sonnet-5-6'];
+const OWN_NOTE = 'Claude answers from the rules summary on this page plus your imported datasheets, and each question is billed to your API key. It can be wrong on edge cases, so check the cited section before a game-deciding ruling.';
+let Anthropic=null, askClient=null;
+const askKey = () => store.get('slate.apiKey') || '';
+const askModel = () => { const m=store.get('slate.askModel'); return ASK_MODELS.some(x=>x[0]===m) ? m : ASK_MODELS[0][0]; };
+const askFail = (code, note, text) => Object.assign(new Error(code), {code, note, text});
+
+/* Same contract as the claude.ai sample function that ask() calls: (messages, {signal, onText}) gives
+   {text, truncated}, and failures carry a code, sometimes a note to show and the text received so far. */
+async function ownSample(messages, {signal, onText}={}){
+  if(!Anthropic){
+    try{ Anthropic = (await import(SDK_URL)).default; }
+    catch(e){ throw askFail('network', 'The Claude library could not be loaded. Check your connection and ask again.'); }
+  }
+  if(!askClient) askClient = new Anthropic({apiKey: askKey(), dangerouslyAllowBrowser: true});
+  const model = askModel();
+  // The first message is the rules summary and datasheets. They are the same from one question to the
+  // next, so they go in the system prompt behind a cache marker, and follow-up questions within five
+  // minutes read them at a tenth of the price.
+  const [context, ...history] = messages;
+  while(history.length && history[0].role !== 'user') history.shift();
+  const params = {
+    model, max_tokens: 16000,
+    thinking: {type:'adaptive'}, output_config: {effort:'medium'},
+    system: [{type:'text', text: context.content, cache_control: {type:'ephemeral'}}],
+    messages: history.map(m => ({role: m.role, content: m.content})),
+  };
+  let text = '';
+  const run = withFallback => {
+    text = '';
+    const stream = withFallback
+      ? askClient.beta.messages.stream({...params, betas:['server-side-fallback-2026-07-01'], fallbacks:'default'}, {signal})
+      : askClient.messages.stream(params, {signal});
+    stream.on('text', delta => { text += delta; if(onText) onText({text}); });
+    return stream.finalMessage();
+  };
+  let msg;
+  try{
+    const withFallback = FALLBACK_MODELS.includes(model);
+    try{ msg = await run(withFallback); }
+    catch(e){
+      // A key whose organization cannot use the fallback option gets a 400 before any text: ask again without it.
+      if(withFallback && !text && e instanceof Anthropic.BadRequestError) msg = await run(false); else throw e;
+    }
+  }catch(e){
+    if(e instanceof Anthropic.APIUserAbortError) throw askFail('cancelled', '', text);
+    if(e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw askFail('bad_key', 'Claude did not accept that API key. Remove it and paste a new one. Some organizations also block requests sent from a browser.', text);
+    if(e instanceof Anthropic.RateLimitError) throw askFail('rate_limited', '', text);
+    if(e instanceof Anthropic.APIConnectionError) throw askFail('network', 'Claude could not be reached. Check your connection and ask again.', text);
+    if(e instanceof Anthropic.APIError) throw askFail('api', 'Claude returned an error'+(e.status?' ('+e.status+')':'')+': '+String(e.message||'').slice(0,300), text);
+    throw askFail('unknown', '', text);
+  }
+  const u = msg.usage || {}, cached = u.cache_read_input_tokens||0, sent = (u.input_tokens||0)+(u.cache_creation_input_tokens||0)+cached;
+  $('#ask-usage').textContent = 'Last answer: '+sent.toLocaleString()+' tokens in'+(cached?' ('+cached.toLocaleString()+' from cache)':'')+', '+(u.output_tokens||0).toLocaleString()+' out.';
+  if(msg.stop_reason === 'refusal') throw askFail('refused');
+  const out = msg.content.filter(b => b.type==='text').map(b => b.text).join('') || text;
+  if(!out) throw askFail('empty_completion');
+  return {text: out, truncated: msg.stop_reason === 'max_tokens'};
+}
+/* Shows the key form or the question box, depending on whether this browser holds a key. */
+function refreshOwnKey(){
+  const has = !!askKey();
+  $('#ask-unavailable').hidden = true; $('#ask-key').hidden = has; $('#ask-ui').hidden = !has; $('#ask-own').hidden = !has;
+  sample = has ? ownSample : null; askClient = null;
+  if(has) $('#ask-note').textContent = OWN_NOTE;
+}
+$('#ask-model').innerHTML = ASK_MODELS.map(m=>'<option value="'+m[0]+'">'+esc(m[1])+'</option>').join('');
+$('#ask-model').value = askModel();
+$('#ask-model').addEventListener('change', e => { store.set('slate.askModel', e.target.value); $('#ask-usage').textContent=''; });
+$('#ask-key-save').addEventListener('click', () => {
+  const inp=$('#ask-key-in'), v=inp.value.trim(), msg=$('#ask-key-msg');
+  if(!v || /\s/.test(v)){ msg.textContent='Paste the whole key, with no spaces in it.'; return; }
+  if(!store.set('slate.apiKey', v)){ msg.textContent='This browser would not store the key, so it cannot be used here.'; return; }
+  inp.value=''; msg.textContent=''; refreshOwnKey();
+});
+$('#ask-key-in').addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); $('#ask-key-save').click(); } });
+let keyArmed=false;
+$('#ask-key-clear').addEventListener('click', () => {
+  const b=$('#ask-key-clear');
+  if(!keyArmed){ keyArmed=true; b.textContent='Tap again to remove the key'; setTimeout(()=>{ keyArmed=false; b.textContent='Remove my API key'; },3500); return; }
+  keyArmed=false; b.textContent='Remove my API key';
+  if(askCtl) askCtl.abort();
+  store.del('slate.apiKey'); $('#ask-usage').textContent=''; refreshOwnKey();
+});
 
 /* ───────────── Stratagems ───────────── */
 const STRAT_META = {'Command Re-roll':['any',[]],'Epic Challenge':['any',[4]],'Insane Bravery':['you',[0]],'Explosives':['you',[2]],'Crushing Impact':['you',[3]],'Rapid Ingress':['opp',[1]],'Fire Overwatch':['opp',[1]],'Smokescreen':['opp',[2]],'Heroic Intervention':['opp',[3]],'Counteroffensive':['opp',[4]]};
@@ -861,7 +966,7 @@ try{ const g=JSON.parse(store.get('slate.game')||'null'); if(g && g.vp && g.cp) 
 renderSheets(); renderChat();
 (async () => {
   const c = window.claude;
-  if(!c || !c.use){ useLocal(); $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; return; }
+  if(!c || !c.use){ useLocal(); refreshOwnKey(); return; }
   c.use('sample').then(s => { sample=s; if(!s){ $('#ask-ui').hidden=true; $('#ask-unavailable').hidden=false; } });
   db = await c.use('db');
   if(!db){ useLocal(); if(!lists.length) sheetMsg('Your saved datasheets are unavailable in this view. Sign in on claude.ai to load them.', true); return; }

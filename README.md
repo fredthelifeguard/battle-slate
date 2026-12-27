@@ -5,7 +5,7 @@ A quick-reference page for Warhammer 40,000 (11th edition) to keep open at the t
 - **Strats**: core and detachment stratagems, filtered by whose turn it is and the phase.
 - **Rules**: a condensed, searchable summary of the core rules with section numbers.
 - **Sheets**: your army's datasheets, imported from a roster.
-- **Ask**: a rules question box (works only when the page is open on claude.ai).
+- **Ask**: a rules question box answered by Claude. On claude.ai it works as is; anywhere else it needs your own Claude API key.
 - **Game**: round, turn and phase tracker, command points, victory points, and an attack calculator.
 
 It is one HTML page and one script, with no build step.
@@ -65,10 +65,28 @@ name against datasheets already imported from HTML or Yellowscribe:
 
 BattleScribe roster files (`.ros`, `.rosz`) are not read directly. Upload them to Yellowscribe, or export HTML from New Recruit.
 
+## Asking Claude
+
+- **On claude.ai** the Ask tab uses the signed-in viewer's Claude session. No key is involved.
+- **Anywhere else** the Ask tab shows a field for a Claude API key
+  ([how to get one](https://platform.claude.com/docs/en/get-api-key)). The page then calls the Claude API straight
+  from the browser with the official JavaScript SDK, loaded from a CDN on first use.
+
+About the key:
+
+- It is saved in that browser's local storage and sent only to Anthropic's API. It is never part of this repo or the site.
+- Anyone who uses that browser can use it. Make a key just for this page, in its own workspace with a spend
+  limit, and use **Remove my API key** on a shared device.
+- Some organizations block API requests sent from a browser; a key from one of those is refused.
+
+About cost: each question sends the rules summary and your datasheets, so it costs a few cents on Opus 5.6, about
+half that on Sonnet 5.6, and under a cent on Haiku 5.5. The model picker is on the Ask tab. The rules and datasheets
+are cached, so follow-up questions within five minutes cost much less, and the tab shows the token count of the last answer.
+
 ## Where data is kept
 
 - **On claude.ai** the page saves lists, custom stratagems and the current game to the artifact's database, so they follow you between devices.
-- **Anywhere else** (opened from this folder, or hosted as a static site) they are saved in that browser's local storage.
+- **Anywhere else** (opened from this folder, or hosted as a static site) they are saved in that browser's local storage, as is the API key.
 
 ## Running it
 
